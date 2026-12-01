@@ -1,0 +1,1501 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px)}body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style></head><body><title>Навигатор по ТЦ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600&family=Playfair+Display:wght@700&family=Oswald:wght@500&family=Nunito:wght@800&family=Caveat:wght@700&display=swap">
+<style>
+/* Full-bleed 3D mall map; side panel on desktop, bottom sheet on phone; turn-by-turn overlay. */
+:root {
+  --paper:#E6EBF1; --panel:#FFFFFF; --panel-2:#F2F5F8; --ink:#142033; --muted:#5F6B7A; --line:#DCE2EA;
+  --signal:#2F6BFF; --signal-ink:#FFFFFF; --signal-soft:#E2EAFF; --ok:#1E8A4C; --stop:#D2422D; --frame-bg:#CBD3DD;
+  --lawn:#D7E6D0; --tree:#93C07F; --road:#D2D8E0; --road-line:#FFFFFF; --park:#DDE2E8; --stall:#FFFFFF;
+  --floor:#EDF1F5; --tile:#E3E8EE; --atrium:#E6EDF6; --water:#9FD0EC; --glass:#C3DDF2; --kiosk:#D5DCE5;
+  --wall:#FFFFFF; --furn:#E1E6ED; --ao:#5A6B85; --room:#FBFCFD; --cta:#17295A; --cta-ink:#FFFFFF;
+  --c-fam:#D3EBC4; --c-sport:#CCE0F8; --c-young:#F8DFBB; --c-classic:#F1D2E0; --c-service:#E4E8EE; --c-food:#F7E5A2; --c-elec:#F2C9CB;
+  --pylon:#14213A; --pylon-ink:#F2F5FA; --pylon-muted:#9AA7BC;
+  --shadow:0 12px 32px rgba(20,32,51,.16), 0 2px 6px rgba(20,32,51,.08);
+  --f-ui:"Golos Text", "Segoe UI", system-ui, sans-serif;
+  --f-sign:"IBM Plex Sans Condensed", "Arial Narrow", "Roboto Condensed", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper:#0A0F17; --panel:#121924; --panel-2:#1A2230; --ink:#E9EEF5; --muted:#8C98A9; --line:#263042;
+  --signal:#4C8DFF; --signal-ink:#FFFFFF; --signal-soft:#172A4D; --ok:#4CC27E; --stop:#E2513B; --frame-bg:#05080C;
+  --lawn:#122019; --tree:#2C5038; --road:#1A2230; --road-line:#33405A; --park:#101722; --stall:#253046;
+  --floor:#131B26; --tile:#18212E; --atrium:#18253A; --water:#245A7A; --glass:#3B6F99; --kiosk:#2E3A4B;
+  --wall:#3A4659; --furn:#263244; --ao:#000000; --room:#182130; --cta:#4C8DFF; --cta-ink:#FFFFFF;
+  --c-fam:#4E7A55; --c-sport:#4A6E9C; --c-young:#9A7740; --c-classic:#8A5A76; --c-service:#56637A; --c-food:#958236; --c-elec:#94545B;
+  --shadow:0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
+  color-scheme:dark;
+} }
+:root[data-theme="dark"] {
+  --paper:#0A0F17; --panel:#121924; --panel-2:#1A2230; --ink:#E9EEF5; --muted:#8C98A9; --line:#263042;
+  --signal:#4C8DFF; --signal-ink:#FFFFFF; --signal-soft:#172A4D; --ok:#4CC27E; --stop:#E2513B; --frame-bg:#05080C;
+  --lawn:#122019; --tree:#2C5038; --road:#1A2230; --road-line:#33405A; --park:#101722; --stall:#253046;
+  --floor:#131B26; --tile:#18212E; --atrium:#18253A; --water:#245A7A; --glass:#3B6F99; --kiosk:#2E3A4B;
+  --wall:#3A4659; --furn:#263244; --ao:#000000; --room:#182130; --cta:#4C8DFF; --cta-ink:#FFFFFF;
+  --c-fam:#4E7A55; --c-sport:#4A6E9C; --c-young:#9A7740; --c-classic:#8A5A76; --c-service:#56637A; --c-food:#958236; --c-elec:#94545B;
+  --shadow:0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.3);
+  color-scheme:dark;
+}
+html, body { height:100%; }
+body { background:var(--paper); color:var(--ink); font-family:var(--f-ui); font-size:15px; line-height:1.4; overflow:hidden; }
+button { font:inherit; color:inherit; }
+button:focus-visible, input:focus-visible { outline:2px solid var(--signal); outline-offset:2px; }
+
+.maplibregl-map { position:relative; overflow:hidden; -webkit-tap-highlight-color:transparent; }
+.maplibregl-canvas { position:absolute; left:0; top:0; }
+.maplibregl-canvas-container { touch-action:none; }
+.maplibregl-canvas-container.maplibregl-interactive { cursor:grab; }
+.maplibregl-canvas-container.maplibregl-interactive:active { cursor:grabbing; }
+.maplibregl-marker { position:absolute; top:0; left:0; will-change:transform; }
+#map, .maplibregl-marker, .mapctl { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+.app { position:relative; height:100%; container:app / size; --sat:env(safe-area-inset-top, 0px); --sab:env(safe-area-inset-bottom, 0px); }
+#map { position:absolute; inset:0; }
+.map-fail { position:absolute; inset:0; display:grid; place-items:center; padding:24px; text-align:center; color:var(--muted); }
+
+.panel { position:absolute; left:0; right:0; bottom:0; z-index:5; max-height:min(58%, 540px); overflow:auto; overscroll-behavior:contain;
+  background:var(--panel); border-radius:20px 20px 0 0; box-shadow:var(--shadow);
+  padding:6px max(16px, env(safe-area-inset-right, 0px)) calc(16px + var(--sab)) max(16px, env(safe-area-inset-left, 0px));
+  display:flex; flex-direction:column; gap:14px; }
+.grab { align-self:center; width:44px; height:20px; border:0; background:none; cursor:pointer; display:grid; place-items:center; flex:none; }
+.grab::before { content:""; width:38px; height:4px; border-radius:2px; background:var(--line); }
+.panel.collapsed { gap:12px; }
+.panel.collapsed .hide-collapsed, .panel.collapsed .brand, .panel.collapsed .here { display:none; }
+.panel.collapsed .trip-head h2 { font-size:18px; }
+@container app (min-width: 880px) {
+  .panel { left:16px; top:16px; bottom:16px; right:auto; width:384px; max-height:none; border-radius:18px; padding:18px; }
+  .grab { display:none; }
+  .panel.collapsed .hide-collapsed { display:revert; }
+  .panel.collapsed .brand, .panel.collapsed .here { display:flex; }
+  .panel.collapsed .steps, .panel.collapsed .legend { display:flex; }
+  .panel.collapsed .trip-head h2 { font-size:20px; }
+}
+.brand { display:flex; align-items:center; gap:10px; }
+.mark { width:36px; height:36px; border-radius:10px; background:var(--signal); color:var(--signal-ink); display:grid; place-items:center; flex:none; }
+.mark svg { width:20px; height:20px; }
+.brand b { font-family:var(--f-sign); font-weight:600; font-size:18px; display:block; line-height:1.1; }
+.brand span { color:var(--muted); font-size:12.5px; }
+.iconbtn { margin-left:auto; width:38px; height:38px; border-radius:10px; border:1px solid var(--line); background:var(--panel); display:grid; place-items:center; cursor:pointer; flex:none; }
+.iconbtn svg { width:19px; height:19px; }
+.search { position:relative; }
+.search input { width:100%; box-sizing:border-box; height:46px; border-radius:12px; border:1px solid var(--line); background:var(--panel-2); color:var(--ink); padding:0 14px 0 42px; font:inherit; }
+.search input::placeholder { color:var(--muted); }
+.search > svg { position:absolute; left:13px; top:13px; width:20px; height:20px; color:var(--muted); pointer-events:none; }
+.results { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; }
+.results button { width:100%; display:flex; align-items:center; gap:12px; text-align:left; background:none; border:0; border-radius:10px; padding:8px; cursor:pointer; }
+.results button:hover { background:var(--panel-2); }
+.results small { margin-left:auto; color:var(--muted); white-space:nowrap; }
+.empty { color:var(--muted); padding:8px; }
+.sw-dot { width:12px; height:12px; border-radius:4px; flex:none; border:1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+.eyebrow { font-size:11.5px; text-transform:uppercase; letter-spacing:.09em; color:var(--muted); font-weight:600; }
+.here { display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:var(--panel-2); }
+.dot { width:14px; height:14px; border-radius:50%; background:var(--signal); box-shadow:0 0 0 4px var(--signal-soft); flex:none; }
+.here .txt { min-width:0; flex:1; }
+.here b { display:block; font-weight:600; }
+.here small { color:var(--muted); }
+.here-act { display:flex; flex-direction:column; gap:6px; }
+.linkbtn { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:12.5px; cursor:pointer; display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.linkbtn:hover { border-color:var(--muted); }
+.linkbtn svg { width:15px; height:15px; }
+.trip { display:flex; flex-direction:column; gap:12px; }
+.trip-head { display:flex; gap:12px; align-items:center; width:100%; text-align:left; background:none; border:0; padding:0; cursor:pointer; }
+.th-t { min-width:0; flex:1; }
+.chev { color:var(--muted); display:grid; place-items:center; flex:none; transition:transform .2s; }
+.chev svg { width:20px; height:20px; }
+.panel:not(.collapsed) .chev { transform:rotate(90deg); }
+@container app (min-width: 880px) { .chev { display:none; } .trip-head { cursor:default; } }
+.trip-head .ic { width:44px; height:44px; border-radius:12px; background:var(--signal); color:var(--signal-ink); display:grid; place-items:center; flex:none; }
+.trip-head .ic svg { width:22px; height:22px; }
+.trip-head h2 { margin:0; font-size:18px; line-height:1.2; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.meta { display:flex; flex-wrap:wrap; gap:2px 6px; color:var(--muted); font-size:13.5px; margin-top:3px; font-variant-numeric:tabular-nums; }
+.meta span + span::before { content:"·"; margin-right:6px; }
+.meta strong { color:var(--ink); font-weight:600; }
+.steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+.steps li { display:grid; grid-template-columns:30px 1fr; gap:10px; align-items:center; padding:7px 6px; position:relative; }
+.steps .si { width:30px; height:30px; border-radius:50%; border:1.5px solid var(--line); display:grid; place-items:center; background:var(--panel); }
+.steps .si svg { width:16px; height:16px; }
+.steps li:not(:last-child)::after { content:""; position:absolute; left:20.5px; top:38px; height:calc(100% - 30px); border-left:2px dotted var(--line); }
+.actions { display:flex; gap:8px; }
+.btn { flex:1; height:46px; border-radius:12px; border:0; cursor:pointer; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; }
+.btn svg { width:18px; height:18px; }
+.btn.primary { background:var(--cta); color:var(--cta-ink); height:52px; border-radius:14px; font-size:16px; }
+.btn.ghost { height:52px; border-radius:14px; }
+.btn.ghost { background:var(--panel-2); flex:0 0 auto; padding:0 16px; }
+.note { color:var(--muted); font-size:13px; margin:0; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chip { display:flex; align-items:center; gap:7px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:7px 12px 7px 9px; cursor:pointer; font-size:13.5px; }
+.chip:hover { border-color:var(--muted); }
+.chip svg { width:16px; height:16px; }
+.panel.full { max-height:calc(100% - 78px - var(--sat)); }
+.grab { width:100%; height:24px; }
+.cats { display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; scrollbar-width:none; }
+.cats::-webkit-scrollbar { display:none; }
+.cat { flex:none; display:flex; align-items:center; gap:6px; border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:6px 11px; cursor:pointer; font-size:13px; white-space:nowrap; }
+.cat small { color:var(--muted); font-variant-numeric:tabular-nums; }
+.cat[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:transparent; }
+.cat[aria-pressed="true"] small { color:inherit; opacity:.7; }
+.cat-list { margin-top:4px; }
+.cat-list .nm { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--muted); }
+.legend span { display:flex; align-items:center; gap:6px; }
+
+.mapctl { position:absolute; z-index:4; right:max(12px, env(safe-area-inset-right, 0px)); top:calc(12px + var(--sat)); background:var(--panel); border-radius:14px; box-shadow:var(--shadow); display:flex; flex-direction:column; padding:4px; gap:2px; }
+.mapctl button { width:44px; height:44px; border:0; background:none; border-radius:10px; cursor:pointer; font-family:var(--f-sign); font-size:14px; font-weight:600; display:grid; place-items:center; }
+.mapctl button:hover { background:var(--panel-2); }
+.mapctl button[aria-pressed="true"] { background:var(--signal); color:var(--signal-ink); }
+.mapctl .sep { height:1px; margin:2px 8px; background:var(--line); }
+.mapctl svg { width:20px; height:20px; }
+@container app (max-height: 520px) { .mapctl button { width:40px; height:38px; } }
+@container app (min-width: 880px) { .mapctl { top:16px; right:16px; } }
+
+/* шапка на телефоне: название и поиск, как на макете */
+.topbar { position:absolute; z-index:6; left:max(12px, env(safe-area-inset-left, 0px)); right:max(12px, env(safe-area-inset-right, 0px)); top:calc(var(--sat) + 10px);
+  height:56px; box-sizing:border-box; padding:0 8px 0 16px; display:flex; align-items:center; gap:10px; background:var(--panel); border-radius:16px; box-shadow:var(--shadow); }
+.tb-name { min-width:0; flex:1; display:flex; flex-direction:column; }
+.tb-name b { font-family:var(--f-sign); font-weight:600; font-size:17px; letter-spacing:.06em; line-height:1.1; color:var(--ink); }
+.tb-mark { color:var(--signal); display:grid; place-items:center; }
+.tb-mark svg { width:22px; height:22px; }
+.tb-name > span { font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tb-btn { width:44px; height:44px; border:0; border-radius:12px; background:none; display:grid; place-items:center; cursor:pointer; color:var(--ink); }
+.tb-btn svg { width:22px; height:22px; }
+.app.nav .topbar { display:none; }
+@container app (min-width: 880px) { .topbar { display:none; } }
+@container app (max-width: 879px) {
+  .mapctl { top:calc(var(--sat) + 78px); }
+  .panel .brand { display:none !important; }
+  .panel:not(.full) .search { display:none; }
+}
+.toast { position:absolute; z-index:9; left:50%; top:calc(14px + var(--sat)); transform:translateX(-50%); background:var(--ink); color:var(--paper); padding:10px 16px; border-radius:12px; font-weight:600; box-shadow:var(--shadow); max-width:calc(100% - 120px); text-align:center; pointer-events:none; }
+@container app (min-width: 880px) { .toast { left:calc(50% + 200px); } .app.nav .toast { left:calc(50% + 230px); top:16px; } }
+.app.nav .toast { top:calc(var(--sat) + 150px); }
+.picking #map::after { content:""; position:absolute; inset:0; box-shadow:inset 0 0 0 4px var(--signal); pointer-events:none; z-index:3; }
+
+/* map markers */
+.lbl { display:flex; align-items:center; gap:5px; font-family:var(--f-ui); font-size:11px; font-weight:600; line-height:1.1; color:var(--ink);
+  background:color-mix(in srgb, var(--panel) 94%, transparent); border:0; border-radius:8px; padding:4px 8px 4px 6px; max-width:124px; cursor:pointer; box-shadow:0 2px 6px rgba(20,32,51,.14); }
+.lbl svg { width:12px; height:12px; flex:none; color:var(--signal); }
+.lbl span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.lbl.t0 { font-size:13px; padding:6px 10px 6px 8px; max-width:190px; border-radius:10px; }
+.lbl.t0 svg { width:15px; height:15px; }
+.lbl.sel, .poi.at, .lbl.at { display:none !important; }
+/* подпись магазина — как его вывеска: фирменный цвет и начертание */
+.lbl.sign { background:var(--sb); color:var(--sf); padding:4px 9px; border-radius:6px; box-shadow:0 3px 8px rgba(20,32,51,.22), inset 0 0 0 1px rgba(255,255,255,.14); max-width:130px; }
+.lbl.sign.t0 { padding:6px 12px; border-radius:8px; max-width:200px; }
+.f-S { font-family:"Golos Text", sans-serif; font-weight:700; font-size:11px; letter-spacing:-.01em; }
+.f-F { font-family:"Playfair Display", Georgia, serif; font-weight:700; font-size:12px; }
+.f-C { font-family:"Oswald", "Arial Narrow", sans-serif; font-weight:500; font-size:11.5px; text-transform:uppercase; letter-spacing:.05em; }
+.f-R { font-family:"Nunito", "Segoe UI", sans-serif; font-weight:800; font-size:11.5px; }
+.f-H { font-family:"Caveat", cursive; font-weight:700; font-size:16px; line-height:1; }
+.lbl.sign.t0.f-S, .lbl.sign.t0.f-R { font-size:14px; } .lbl.sign.t0.f-F, .lbl.sign.t0.f-C { font-size:15px; } .lbl.sign.t0.f-H { font-size:20px; }
+.cic[class*="f-"], .ic[class*="f-"] { font-size:19px; line-height:1; text-transform:none; letter-spacing:0; }
+.cic.f-H, .ic.f-H { font-size:26px; }
+.sw-dot.logo { width:22px; height:22px; border-radius:6px; border:0; display:grid; place-items:center; font-size:12px; line-height:1; text-transform:none; letter-spacing:0; }
+.sw-dot.logo.f-H { font-size:17px; }
+.sw-dot.logo svg { width:14px; height:14px; }
+/* выноска у цели, как на макете */
+.callout { display:flex; flex-direction:column; align-items:center; pointer-events:none; }
+.cbox { display:flex; align-items:center; gap:9px; background:var(--panel); border-radius:12px; padding:7px 12px 7px 7px; box-shadow:0 6px 18px rgba(20,32,51,.22); max-width:180px; }
+.cic { width:32px; height:32px; border-radius:9px; background:var(--signal); color:var(--signal-ink); display:grid; place-items:center; flex:none; }
+.cic svg { width:18px; height:18px; }
+.ctx { font-weight:600; font-size:13px; line-height:1.2; color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.ctail { width:2px; height:18px; background:var(--signal); }
+.cdot { width:13px; height:13px; border-radius:50%; background:var(--panel); border:3.5px solid var(--signal); margin-top:-2px; margin-bottom:-6px; box-sizing:border-box; }
+.z0 .lbl.t1:not(.sel), .z0 .lbl.t2:not(.sel), .z1 .lbl.t2:not(.sel) { display:none; }
+.poi { width:26px; height:26px; border-radius:8px; background:var(--panel); border:1px solid var(--line); display:grid; place-items:center; cursor:pointer; box-shadow:0 1px 3px rgba(0,0,0,.12); }
+.poi svg { width:15px; height:15px; }
+.poi.ent { background:var(--ink); color:var(--paper); border-color:transparent; width:auto; padding:0 8px 0 6px; gap:5px; display:flex; align-items:center; font-family:var(--f-sign); font-size:12px; font-weight:600; height:26px; }
+/* QR-точки: видны всегда, нажатие — как будто отсканировали код */
+.poi.qr { width:auto; height:24px; padding:0 7px 0 5px; gap:4px; display:flex; align-items:center; border-radius:8px; background:var(--panel); border:2px solid var(--signal); color:var(--signal); cursor:pointer;
+  font-family:var(--f-sign); font-weight:600; font-size:11.5px; box-shadow:0 2px 6px rgba(20,32,51,.2); }
+.poi.qr svg { width:14px; height:14px; }
+.poi.qr.here { background:var(--signal); color:var(--signal-ink); border-color:var(--signal); }
+.z0 .poi.qr { height:20px; padding:0 4px; } .z0 .poi.qr span { display:none; }
+.z0 .poi:not(.ent):not(.qr) { display:none; }
+.you { display:flex; flex-direction:column; align-items:center; gap:4px; pointer-events:none; }
+.you .p { width:20px; height:20px; border-radius:50%; background:var(--signal); border:3px solid var(--panel); animation:pulse 2s infinite; }
+.you .t { font-family:var(--f-sign); font-weight:600; font-size:12.5px; background:var(--signal); color:var(--signal-ink); padding:4px 9px; border-radius:8px; white-space:nowrap; box-shadow:0 2px 6px rgba(20,32,51,.25); }
+.maplibregl-marker.far { visibility:hidden; pointer-events:none; }
+@keyframes pulse { 0% { box-shadow:0 0 0 0 color-mix(in srgb, var(--signal) 70%, transparent); } 70% { box-shadow:0 0 0 16px transparent; } 100% { box-shadow:0 0 0 0 transparent; } }
+.pin { pointer-events:none; }
+.pin svg { width:34px; height:42px; display:block; filter:drop-shadow(0 3px 4px rgba(0,0,0,.3)); }
+.walker { width:18px; height:18px; border-radius:50%; background:var(--ink); border:3px solid var(--signal); pointer-events:none; }
+.puck { width:46px; height:46px; pointer-events:none; }
+.puck svg { width:100%; height:100%; overflow:visible; }
+.puck .halo { fill:var(--signal); opacity:.22; }
+.puck .ar { fill:var(--signal); stroke:var(--panel); stroke-width:2.6; stroke-linejoin:round; }
+@media (prefers-reduced-motion: reduce) { .you .p { animation:none; } }
+
+/* turn-by-turn */
+.app.nav .panel, .app.nav .mapctl, .app.nav .you { display:none !important; }
+.nav-top { position:absolute; z-index:7; left:max(10px, env(safe-area-inset-left, 0px)); right:max(10px, env(safe-area-inset-right, 0px)); top:calc(var(--sat) + 10px);
+  background:var(--pylon); color:var(--pylon-ink); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
+.man { display:flex; align-items:center; gap:14px; padding:14px 16px; }
+.man .arrow { width:60px; height:60px; border-radius:15px; background:var(--signal); color:var(--signal-ink); display:grid; place-items:center; flex:none; }
+.man .arrow svg { width:38px; height:38px; }
+.man .mt { min-width:0; }
+.man .dist { font-family:var(--f-sign); font-size:32px; font-weight:600; line-height:1; font-variant-numeric:tabular-nums; }
+.man .instr { font-size:16.5px; font-weight:600; margin-top:5px; line-height:1.2; }
+.man .sub { color:var(--pylon-muted); font-size:13px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.then { display:flex; align-items:center; gap:8px; padding:8px 16px; background:rgba(255,255,255,.07); font-size:13px; color:var(--pylon-muted); }
+.then svg { width:16px; height:16px; color:var(--pylon-ink); }
+.nav-bot { position:absolute; z-index:7; left:0; right:0; bottom:0; background:var(--panel); border-radius:20px 20px 0 0; box-shadow:var(--shadow);
+  padding:14px max(16px, env(safe-area-inset-right, 0px)) calc(12px + var(--sab)) max(16px, env(safe-area-inset-left, 0px)); display:flex; flex-direction:column; gap:10px; }
+.nav-row { display:flex; align-items:center; gap:8px; }
+.eta { min-width:0; flex:1; }
+.eta b { font-family:var(--f-sign); font-size:26px; font-weight:600; line-height:1; color:var(--ok); font-variant-numeric:tabular-nums; }
+.eta span { display:block; color:var(--muted); font-size:13px; margin-top:4px; font-variant-numeric:tabular-nums; }
+.round { width:46px; height:46px; border-radius:50%; border:0; background:var(--panel-2); display:grid; place-items:center; cursor:pointer; flex:none; }
+.round svg { width:21px; height:21px; }
+.round[aria-pressed="true"] { background:var(--signal); color:var(--signal-ink); }
+.btn.end { flex:0 0 auto; padding:0 16px; background:var(--stop); color:#fff; }
+.vtxt b { display:block; font-size:17px; }
+.vtxt span { color:var(--muted); font-size:13.5px; }
+.sim { margin:0; font-size:12px; color:var(--muted); line-height:1.35; }
+.pad { display:flex; align-items:center; gap:8px; }
+.pad .btn { flex:1; height:46px; }
+.recenter { position:absolute; z-index:7; right:12px; bottom:calc(var(--botH, 150px) + 12px); height:42px; padding:0 14px; border:0; border-radius:999px; background:var(--panel); box-shadow:var(--shadow); font-weight:600; display:flex; align-items:center; gap:7px; cursor:pointer; }
+.recenter svg { width:18px; height:18px; }
+@container app (min-width: 880px) {
+  .nav-top { left:16px; right:auto; width:440px; top:16px; }
+  .nav-bot { left:16px; right:auto; bottom:16px; width:440px; border-radius:18px; padding-bottom:14px; }
+}
+
+/* phone frame (desktop only) */
+.viewbtn { display:none; }
+@media (min-width: 880px) and (min-height: 640px) {
+  .viewbtn { display:flex; position:fixed; z-index:15; right:16px; bottom:16px; height:42px; padding:0 14px; align-items:center; gap:8px; border:0; border-radius:999px; background:var(--panel); box-shadow:var(--shadow); font-weight:600; cursor:pointer; }
+  .viewbtn svg { width:18px; height:18px; }
+  body.framed { display:grid; place-items:center; background:var(--frame-bg); }
+  body.framed .app { width:390px; height:min(844px, calc(100vh - 48px)); border-radius:50px; overflow:hidden; --sat:44px; --sab:20px;
+    box-shadow:0 0 0 11px #0B0D10, 0 0 0 12.5px #3A4048, 0 40px 90px rgba(0,0,0,.4); }
+  body.framed .statusbar { display:flex; }
+  body.framed .app::after { content:""; position:absolute; z-index:30; left:50%; bottom:8px; width:134px; height:5px; margin-left:-67px; border-radius:3px; background:var(--ink); opacity:.55; pointer-events:none; }
+}
+@media (min-width: 1180px) and (min-height: 640px) { body.framed .framecap { display:block; } }
+.statusbar { display:none; position:absolute; z-index:30; left:0; right:0; top:0; height:44px; padding:0 30px 0 34px; align-items:center; justify-content:space-between; font-weight:600; font-size:15px; pointer-events:none; color:var(--ink); }
+.app.nav .statusbar { color:var(--pylon-ink); }
+.app.nav .statusbar::before { content:""; position:absolute; inset:0; background:var(--pylon); z-index:-1; }
+.statusbar .island { position:absolute; left:50%; top:11px; width:118px; height:33px; margin-left:-59px; background:#000; border-radius:20px; }
+.statusbar svg { width:44px; height:13px; }
+.framecap { display:none; position:fixed; left:max(32px, calc(50vw - 520px)); top:50%; transform:translateY(-50%); width:250px; }
+.framecap b { font-family:var(--f-sign); font-size:22px; display:block; line-height:1.15; margin-bottom:10px; }
+.framecap p { margin:0 0 10px; color:var(--muted); font-size:14px; }
+
+/* QR modal */
+.modal { position:fixed; inset:0; z-index:20; background:rgba(8,10,12,.55); display:grid; padding:16px; overflow:auto; }
+.sheet { margin:auto; background:var(--panel); border-radius:20px; box-shadow:var(--shadow); width:min(760px, 100%); display:grid; grid-template-columns:300px 1fr; overflow:hidden; }
+@media (max-width: 700px) { .sheet { grid-template-columns:1fr; } .pylon { order:2; } }
+.pylon { background:var(--pylon); color:var(--pylon-ink); padding:22px 20px; display:flex; flex-direction:column; gap:14px; }
+.pylon .top { font-family:var(--f-sign); font-weight:600; letter-spacing:.04em; font-size:18px; }
+.pylon .where { color:var(--pylon-muted); font-size:13px; }
+.qrbox { display:flex; gap:12px; align-items:center; background:#FFFFFF; color:#14181C; border-radius:12px; padding:10px; }
+.qrbox svg { width:112px; height:112px; flex:none; }
+.qrbox p { margin:0; font-size:13px; line-height:1.35; }
+.qrbox code { font-family:var(--f-sign); font-weight:600; font-size:13px; display:block; margin-top:6px; }
+.side { padding:22px 20px; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.side h3 { margin:0; font-size:19px; }
+.side p { margin:0; color:var(--muted); font-size:14px; }
+.anchors { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+.anchors button { width:100%; display:flex; gap:10px; align-items:center; text-align:left; border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:9px 12px; cursor:pointer; }
+.anchors button[aria-pressed="true"] { border-color:var(--signal); background:var(--signal-soft); }
+.anchors code { font-family:var(--f-sign); font-weight:600; font-size:12.5px; color:var(--muted); min-width:36px; }
+</style>
+
+<div class="app" id="app">
+  <div id="map" aria-label="Карта торгового центра"></div>
+  <div class="mapctl">
+    <button id="themeBtn" type="button" aria-label="Светлая или тёмная тема" title="Светлая / тёмная тема"></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button class="vbtn" data-v="2d" type="button" title="План сверху">2D</button>
+    <button class="vbtn" data-v="3d" type="button" title="Объёмный вид сверху">3D</button>
+    <button class="vbtn" data-v="in" type="button" title="Вид изнутри, на уровне глаз" aria-label="Вид изнутри"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button id="bfit" type="button" aria-label="Показать маршрут целиком" title="Показать маршрут целиком"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="toast" id="toast" hidden></div>
+  <header class="topbar">
+    <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l7 18-7-4-7 4z"/></svg></span>
+    <div class="tb-name"><b>НАВИГАТОР</b><span id="tbMall"></span></div>
+    <button class="tb-btn" id="tbSearch" type="button" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </header>
+  <div class="statusbar" aria-hidden="true"><span id="sbTime">9:41</span><span class="island"></span><svg viewBox="0 0 44 13" fill="currentColor"><rect x="0" y="8" width="3" height="5" rx="1"/><rect x="5" y="5.5" width="3" height="7.5" rx="1"/><rect x="10" y="3" width="3" height="10" rx="1"/><rect x="15" y="0.5" width="3" height="12.5" rx="1"/><rect x="23" y="1" width="18" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><rect x="25" y="3" width="12" height="7" rx="1.5"/></svg></div>
+  <div class="nav-top" id="navTop" hidden aria-live="polite"></div>
+  <button class="recenter" id="recenter" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l7 18-7-4-7 4z"/></svg>Вернуть</button>
+  <div class="nav-bot" id="navBot" hidden></div>
+
+  <aside class="panel" id="panel">
+    <button class="grab" id="grab" type="button" aria-label="Свернуть или развернуть панель"></button>
+    <div class="brand">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3l7 18-7-4-7 4z"/></svg></div>
+      <div><b id="mallName">ТЦ</b><span>Навигатор · 1 этаж · <span id="storeCount"></span></span></div>
+    </div>
+    <div class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input id="q" type="search" placeholder="Куда идём? Магазин, кафе, выход…" autocomplete="off" aria-label="Поиск места">
+      <ul class="results" id="results" hidden></ul>
+    </div>
+    <div class="here">
+      <span class="dot" aria-hidden="true"></span>
+      <div class="txt"><span class="eyebrow">Вы здесь</span><b id="hereName"></b><small id="hereMeta"></small></div>
+      <div class="here-act">
+        <button class="linkbtn" id="openQr" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>QR-точки</button>
+        <button class="linkbtn" id="pickBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Я у магазина…</button>
+      </div>
+    </div>
+    <section class="trip" id="trip"></section>
+    <section class="hide-collapsed">
+      <div class="eyebrow" style="margin-bottom:8px">Ближайшее</div>
+      <div class="chips" id="chips"></div>
+    </section>
+    <section class="hide-collapsed" id="catalog"></section>
+    <div class="legend hide-collapsed" id="legend"></div>
+    <p class="note hide-collapsed">Демо. Схема — по плану реального ТЦ, названия магазинов условные. Где человек стоит, программа узнаёт по QR-коду у входа или по отметке «Я у магазина», дальше ведёт по шагам телефона.</p>
+  </aside>
+</div>
+
+<button class="viewbtn" id="viewBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg><span>Вид с телефона</span></button>
+<div class="framecap">
+  <b>Так видит посетитель</b>
+  <p>Навёл камеру телефона на QR-код у входа — карта открылась в браузере, точка «Вы здесь» уже стоит. Приложение не нужно.</p>
+  <p>Выбрал магазин и нажал «Идти» — ведение как в автонавигаторе. Кнопка со следами включает движение по шагам телефона.</p>
+</div>
+
+<div class="modal" id="qrModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <div class="pylon" id="pylon"></div>
+    <div class="side">
+      <h3 id="qrTitle">QR-точки в ТЦ</h3>
+      <p>Коды висят у входов и на стелах в галерее. Человек наводит камеру — карта открывается уже с отметкой «Вы здесь». Если по пути попался ещё один код, отсканировал — маршрут продолжается от него, точка уточнилась.</p>
+      <ul class="anchors" id="anchors"></ul>
+      <div class="actions">
+        <button class="btn primary" id="scanBtn" type="button">Начать отсюда</button>
+        <button class="btn ghost" id="closeQr" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(function(){
+"use strict";
+const REAL = false;          // true — настоящие названия (только локальный файл для показа клиенту)
+const PAGE_URL = "https://johnosten85-cloud.github.io/navigator-demo/";       // адрес опубликованной страницы — для QR-кодов
+const MALL = REAL ? 'МЕГА' : 'ТЦ «Горизонт»';
+
+/* ---------- icons ---------- */
+const ICON = {
+  fam:'<circle cx="8" cy="6" r="2.2"/><circle cx="16.5" cy="8" r="1.8"/><path d="M4 20v-6a4 4 0 0 1 8 0v6M13.5 20v-4.5a3 3 0 0 1 6 0V20"/>',
+  sport:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17M6 6c3 2.5 3 9.5 0 12M18 6c-3 2.5-3 9.5 0 12"/>',
+  young:'<path d="M8 3l-4 3 2 4 2-1v12h8V9l2 1 2-4-4-3c0 2-2 3-4 3s-4-1-4-3z"/>',
+  classic:'<path d="M9 3h6l-1 4 3 14H7l3-14z"/><path d="M10 7h4"/>',
+  service:'<path d="M3 9l1.5-5h15L21 9M4 9v11h16V9M3 9h18M10 20v-6h4v6"/>',
+  food:'<path d="M6 3v7a3 3 0 0 0 6 0V3M9 3v18M17 3c-2.2 2-2.2 6.5 0 8.5V21"/>',
+  elec:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  kids:'<circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3M9 13l-3-2M15 13l3-2"/>',
+  wc:'<circle cx="7.5" cy="5" r="1.7"/><circle cx="16.5" cy="5" r="1.7"/><path d="M5.5 9h4l-.5 11H6zM14.5 9h4l2 7h-8z"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.6v.4"/>',
+  atm:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',
+  entr:'<path d="M14 4h5v16h-5M10 8l4 4-4 4M14 12H3"/>',
+  walk:'<circle cx="13" cy="4.5" r="1.8"/><path d="M9 21l2.5-7 2.5 2.5V21M8 11l3-3.5 3 1 2 3.5 2.5 1"/>',
+  steps:'<path d="M7 3c1.7 0 2.5 2 2.5 4.5S8.7 12 7 12 4.5 10 4.5 7.5 5.3 3 7 3zM5 14.5h4l-.3 2.5a1.9 1.9 0 0 1-3.4 0zM17 8c1.7 0 2.5 2 2.5 4.5S18.7 17 17 17s-2.5-2-2.5-4.5S15.3 8 17 8zM15 19.5h4"/>',
+  flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  list:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  straight:'<path d="M12 21V4M5 11l7-7 7 7"/>',
+  left:'<path d="M17 21v-8a4 4 0 0 0-4-4H5M10 4L5 9l5 5"/>',
+  right:'<path d="M7 21v-8a4 4 0 0 1 4-4h8M14 4l5 5-5 5"/>',
+  sleft:'<path d="M15 21v-7L7 6M7 12V6h6"/>',
+  sright:'<path d="M9 21v-7l8-8M11 6h6v6"/>',
+  play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  pause:'<path d="M8 5v14M16 5v14"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  go:'<path d="M3.5 11.2L20.5 3.5l-7.7 17-1.9-7.4z"/>',
+  chev:'<path d="M9 5l7 7-7 7"/>',
+  turnl:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  turnr:'<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>',
+  qr:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 20h-3"/>'
+};
+// первая буква названия — «логотип» в кружке вывески
+const mono = name => { const m = name.replace(/^[^A-Za-zА-Яа-яЁё0-9]+/, ''); return (m[0] || '•').toUpperCase(); };
+const svg = (k, sw) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||1.8}" stroke-linecap="round" stroke-linejoin="round">${ICON[k]||ICON.info}</svg>`;
+const CAT_SHORT = {fam:'Семья', young:'Молодёжное', classic:'Классика', sport:'Спорт', elec:'Электроника', food:'Еда', service:'Гипермаркеты'};
+const CATS = {fam:'Для всей семьи', young:'Молодёжная мода', classic:'Классика и аксессуары', sport:'Спорт', elec:'Электроника', food:'Еда и кафе', service:'Гипермаркеты и услуги'};
+
+/* ---------- plan (координаты — пиксели схемы, 1 px = 0,5 м) ---------- */
+// [id, условное название, настоящее, категория, прямоугольники [x0,y0,x1,y1], проход, доп.]
+const STORES = [
+ ['auchan','Гипермаркет «Корзина»','Ашан','service',[[444,60,916,317]],'atr',{t:0,door:[700,317]}],
+ ['ikea','Мебель и дом','IKEA','service',[[122,219,325,565],[142,565,325,767]],'left',{t:0,door:[325,460]}],
+ ['leroy','Строймаркет','Леруа Мерлен','service',[[1097,239,1290,670]],'main',{t:0,door:[1097,460]}],
+ ['kidburg','Детский парк','КидБург','fam',[[1034,680,1265,752]],'right',{t:0,door:[1034,715],kids:1}],
+ ['detmir','Детские товары','Детский мир','fam',[[362,278,435,448]],'main',{kids:1}],
+ ['lcw','Северная линия','LC Waikiki','fam',[[443,333,482,448]],'main'],
+ ['befree','Лёгкий день','befree','fam',[[482,326,562,448]],'main'],
+ ['adidas','Спорт Профи','adidas','sport',[[570,326,652,395]],'atr'],
+ ['reebok','Бег и фитнес','Reebok','sport',[[562,395,600,448]],'main'],
+ ['sport2','Активный отдых','Активный отдых','sport',[[600,395,652,448]],'main'],
+ ['shoes1','Шаг вперёд','Обувь','young',[[748,326,790,388]],'atr'],
+ ['acc1','Аксессуары','Аксессуары','young',[[748,388,790,448]],'main'],
+ ['zara','Мода Сити','ZARA','young',[[790,326,860,448],[860,326,916,382]],'main'],
+ ['strad','Мадемуазель','Stradivarius','young',[[860,382,888,448]],'main'],
+ ['oysho','Дом и йога','OYSHO','young',[[888,382,916,448]],'main'],
+ ['hogl','Кожа и обувь','Högl','classic',[[924,400,957,448]],'main'],
+ ['mvideo','Электроника','М.Видео','elec',[[927,245,1017,400],[957,400,1017,448]],'main',{door:[987,448]}],
+ ['sportm','Спорттовары','Спортмастер','sport',[[1017,245,1086,437]],'main'],
+ ['ecco','Тропа','ECCO','fam',[[362,473,420,518]],'main'],
+ ['salam','Сумки и обувь','Salamander','fam',[[420,473,470,518]],'main'],
+ ['neposeda','Карапуз','NEPOSEDA CITY','fam',[[470,473,522,518]],'main',{kids:1}],
+ ['mother','Мама и малыш','mothercare','fam',[[522,473,565,518]],'main',{kids:1}],
+ ['mascotte','Туфелька','mascotte','fam',[[565,473,602,518]],'main'],
+ ['coffee','Кофейня «Зерно»','Кофейня','food',[[602,473,650,518]],'atr'],
+ ['ostin','Остров','O′STIN','fam',[[362,518,470,552]],'left'],
+ ['tvoe','Палитра','ТВОЁ','fam',[[362,552,470,592]],'left'],
+ ['zarina','Лаванда','ZARINA','classic',[[362,592,420,633]],'low'],
+ ['linen','Бельё и дом','Бельё','classic',[[420,592,470,633]],'low'],
+ ['finn','Северный ветер','FINN FLARE','classic',[[470,518,540,633]],'low'],
+ ['lady','Ателье','lady & gentleman CITY','classic',[[540,518,600,633]],'low'],
+ ['kfc','Курочка','KFC','food',[[600,518,650,575]],'atr'],
+ ['mcd','Бургерная','Вкусно — и точка','food',[[600,575,650,633]],'atr'],
+ ['grill','Гриль-бар','Кафе','food',[[750,473,780,540]],'atr'],
+ ['pull','Улица','Pull&Bear','young',[[780,473,848,540]],'main'],
+ ['bershka','Бриз','Bershka','young',[[848,473,905,540]],'main'],
+ ['pazolini','Итальянская обувь','Carlo Pazolini','classic',[[905,473,957,540]],'main'],
+ ['gadget','Гаджеты','Samsung','elec',[[957,473,1010,512]],'main'],
+ ['puma','Прыжок','PUMA','sport',[[957,512,1010,545]],'right'],
+ ['basic','Базовая одежда','Магазин одежды','young',[[750,545,818,633]],'atr'],
+ ['levis','Деним','Levi′s','young',[[818,545,877,633]],'low'],
+ ['incity','Ритм','INCITY','young',[[877,545,918,633]],'low'],
+ ['next','Город','next','young',[[918,545,957,633]],'low'],
+ ['baon','Пуховики','BAON','young',[[957,545,1010,590]],'right'],
+ ['ralf','Мужская обувь','Ralf Ringer','classic',[[957,590,1010,633]],'right'],
+ ['tech','Техника для дома','Техника','elec',[[1034,473,1086,492]],'right'],
+ ['nike','Стадион','Nike','sport',[[1034,492,1086,532]],'right'],
+ ['overkill','Скейт-шоп','Overkill','young',[[1034,532,1086,555]],'right'],
+ ['sela','Лето','SELA','young',[[1034,555,1086,600]],'right'],
+ ['jeans','Джинсы','Джинсы','young',[[1034,600,1086,625]],'right'],
+ ['sinar','Сезон','SINAR','young',[[1034,625,1086,670]],'right'],
+ ['gloria','Джинсовый двор','Gloria Jeans','fam',[[362,657,462,745]],'low'],
+ ['colins','Индиго','COLIN′S','classic',[[470,657,503,745]],'low'],
+ ['rendez','Каблучок','Rendez-Vous','classic',[[503,657,535,745]],'low'],
+ ['kanzler','Костюмы','KANZLER','classic',[[535,657,555,745]],'low'],
+ ['snezh','Кожа и мех','Снежная Королева','classic',[[555,657,588,745]],'low'],
+ ['letual','Парфюмерия','Л′Этуаль','classic',[[590,657,640,745]],'low'],
+ ['mango','Шёлк','MANGO','classic',[[640,657,685,745]],'atr'],
+ ['reserved','Минимал','RESERVED','young',[[718,657,812,745]],'atr'],
+ ['koton','Хлопок','KOTON','young',[[820,657,918,745]],'low'],
+ ['ms','Английская классика','Marks & Spencer','classic',[[918,657,1005,745]],'low']
+];
+// служебные места: [id, название, значок, x, y, проход, слова для поиска]
+const POIS = [
+ ['wc1','Туалеты (у гипермаркета)','wc',668,338,'atr','туалет wc'],
+ ['wc2','Туалеты (у фуд-корта)','wc',668,612,'atr','туалет wc'],
+ ['atm','Банкоматы','atm',733,505,'atr','банкомат деньги'],
+ ['info','Стойка информации','info',712,470,'atr','информация'],
+];
+const ENTR = [
+ ['e_s','Главный вход','Главный вход (юг)',700,778,'atr'],
+ ['e_w','Западный вход','Западный вход',344,780,'left'],
+ ['e_e','Восточный вход','Восточный вход',1022,780,'right'],
+];
+// проходы-галереи: горизонтальные (h) и вертикальные, c — ось, a..b — длина
+const LINES = {main:{h:1,c:460,a:344,b:1097}, low:{h:1,c:645,a:344,b:1022}, left:{h:0,c:344,a:280,b:780}, right:{h:0,c:1022,a:460,b:780}, atr:{h:0,c:700,a:317,b:778}};
+const ANCHORS = [
+ {code:'a01', at:[700,778], line:'atr', name:'Главный вход', where:'стела у дверей'},
+ {code:'a02', at:[344,780], line:'left', name:'Западный вход', where:'стела у дверей'},
+ {code:'a03', at:[1022,780], line:'right', name:'Восточный вход', where:'стела у дверей'},
+ {code:'a04', at:[700,460], line:'atr', name:'Атриум', where:'стела в центре'},
+ {code:'a05', at:[700,645], line:'atr', name:'Фуд-корт', where:'стела у кафе'},
+ {code:'a06', at:[1060,460], line:'main', name:'Проход к строймаркету', where:'стела в галерее'},
+ {code:'a07', at:[344,460], line:'left', name:'Проход к «Мебели и дому»', where:'стела в галерее'},
+ {code:'a08', at:[530,460], line:'main', name:'Галерея, запад', where:'табличка на колонне'},
+ {code:'a09', at:[870,460], line:'main', name:'Галерея, восток', where:'табличка на колонне'},
+ {code:'a10', at:[520,645], line:'low', name:'Нижняя галерея, запад', where:'табличка на колонне'},
+ {code:'a11', at:[870,645], line:'low', name:'Нижняя галерея, восток', where:'табличка на колонне'},
+ {code:'a12', at:[344,645], line:'left', name:'Перекрёсток у западного входа', where:'стела на перекрёстке'},
+ {code:'a13', at:[1022,645], line:'right', name:'Перекрёсток у восточного входа', where:'стела на перекрёстке'}
+];
+const nm = s => REAL ? s[2] : s[1];
+// вывеска магазина: фон, цвет букв, начертание (S — гротеск, F — с засечками, C — узкий прописной, R — круглый, H — рукописный)
+const SIGN = {
+ auchan:['#E3001B','#fff','C'], ikea:['#0058A3','#FFDB00','S'], leroy:['#5FA831','#fff','S'], kidburg:['#F28C28','#fff','R'],
+ detmir:['#1E73D2','#fff','R'], lcw:['#23409A','#fff','S'], befree:['#E9557F','#fff','H'], adidas:['#1A1A1A','#fff','C'],
+ reebok:['#C8102E','#fff','C'], sport2:['#2E7D5B','#fff','C'], shoes1:['#8C5A3C','#fff','F'], acc1:['#B98B4E','#fff','F'],
+ zara:['#141414','#fff','F'], strad:['#C9A27E','#fff','F'], oysho:['#6E9E99','#fff','S'], hogl:['#5B4636','#fff','F'],
+ mvideo:['#E30613','#fff','S'], sportm:['#0C5DA5','#fff','C'], ecco:['#2B2B2B','#fff','S'], salam:['#A0262C','#fff','F'],
+ neposeda:['#F5B700','#3A2A00','R'], mother:['#2C9AD8','#fff','R'], mascotte:['#7A4E8C','#fff','H'], coffee:['#6B4226','#F6E3C8','H'],
+ ostin:['#00788C','#fff','S'], tvoe:['#F0643C','#fff','R'], zarina:['#9A7BA8','#fff','F'], linen:['#B8A78F','#fff','F'],
+ finn:['#2F4F6F','#fff','C'], lady:['#3B3B3B','#E5C687','F'], kfc:['#C8102E','#fff','C'], mcd:['#1F7A3E','#FFC72C','R'],
+ grill:['#B5451B','#fff','C'], pull:['#2D2D2D','#fff','C'], bershka:['#1F1F1F','#fff','S'], pazolini:['#4A2C2A','#E8D3B0','F'],
+ gadget:['#1428A0','#fff','S'], puma:['#111111','#fff','C'], basic:['#5E6E7E','#fff','S'], levis:['#C41230','#fff','C'],
+ incity:['#D61F69','#fff','S'], next:['#222222','#fff','S'], baon:['#2E5E4E','#fff','C'], ralf:['#7B1E1E','#fff','F'],
+ tech:['#FF6A00','#fff','S'], nike:['#111111','#fff','C'], overkill:['#E0B21B','#111','C'], sela:['#F08A5D','#fff','R'],
+ jeans:['#2D4E8A','#fff','C'], sinar:['#5B8C5A','#fff','S'], gloria:['#00A0B0','#fff','R'], colins:['#1D3557','#fff','C'],
+ rendez:['#B03060','#fff','H'], kanzler:['#2B2B2B','#C9A66B','F'], snezh:['#3A6EA5','#fff','F'], letual:['#6A1B9A','#fff','F'],
+ mango:['#2B2B2B','#fff','F'], reserved:['#3C3C3C','#fff','S'], koton:['#A51C30','#fff','S'], ms:['#00563F','#fff','F']
+};
+// смешать два цвета: k — доля первого
+const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.length === 4 ? h[Math.ceil(i/2)].repeat(2) : h.slice(i, i+2), 16)); const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v * k + B[i] * (1 - k)).toString(16).padStart(2, '0')).join(''); };
+
+/* ---------- geometry ---------- */
+const PX = 0.5, K = 1/111320;
+const X = px => (px - 700) * PX, Y = py => (450 - py) * PX;       // метры, y — на север
+// план ставим не в точку 0°/0° (там стык всех квадратов карты), а условно в Москву
+const LAT0 = 55.62, LNG0 = 37.49, KX = K / Math.cos(LAT0 * Math.PI / 180);
+const LL = (x, y) => [LNG0 + x * KX, LAT0 + y * K];
+const P = (px, py) => LL(X(px), Y(py));
+const rectPx = (x0,y0,x1,y1) => [[P(x0,y0), P(x1,y0), P(x1,y1), P(x0,y1), P(x0,y0)]];
+const poly = (coords, props) => ({type:'Feature', properties:props, geometry:{type:'Polygon', coordinates:coords}});
+const lineF = (pts, props) => ({type:'Feature', properties:props, geometry:{type:'LineString', coordinates:pts.map(p => P(p[0], p[1]))}});
+const circlePx = (cx, cy, r, n) => { const c = []; for (let i = 0; i <= (n||16); i++) { const a = i / (n||16) * Math.PI * 2; c.push(P(cx + Math.cos(a)*r, cy + Math.sin(a)*r)); } return [c]; };
+
+/* ---------- routing graph ---------- */
+const nodes = {}, adj = {};
+const nid = (x, y) => `n${Math.round(x*2)/2}_${Math.round(y*2)/2}`;
+const node = (x, y) => { const id = nid(x, y); if (!nodes[id]) { nodes[id] = {id, px:x, py:y, x:X(x), y:Y(y)}; adj[id] = []; } return id; };
+const link = (a, b) => { if (a === b) return; const w = Math.hypot(nodes[a].x - nodes[b].x, nodes[a].y - nodes[b].y); adj[a].push({to:b, w}); adj[b].push({to:a, w}); };
+const lp = {}; for (const k in LINES) lp[k] = new Set([LINES[k].a, LINES[k].b]);
+for (const h in LINES) for (const v in LINES) {
+  const H = LINES[h], V = LINES[v];
+  if (H.h && !V.h && V.c >= H.a && V.c <= H.b && H.c >= V.a && H.c <= V.b) { lp[h].add(V.c); lp[v].add(H.c); }
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function attach(line, px, py){
+  const L = LINES[line], t = clamp(L.h ? px : py, L.a, L.b);
+  lp[line].add(t);
+  return L.h ? [t, L.c] : [L.c, t];
+}
+const DEST = [], pending = [];
+for (const s of STORES) {
+  const [id, , , cat, rects, line, o = {}] = s, r = rects[0], L = LINES[line];
+  let door = o.door;
+  if (!door) {
+    if (L.h) door = [clamp((r[0]+r[2])/2, Math.max(L.a, r[0]+4), Math.min(L.b, r[2]-4)), L.c < r[1] ? r[1] : r[3]];
+    else door = [L.c < r[0] ? r[0] : r[2], (r[1]+r[3])/2];
+  }
+  const at = attach(line, door[0], door[1]);
+  pending.push([door, at]);
+  let area = 0, big = r; for (const q of rects) { const a = (q[2]-q[0])*(q[3]-q[1]); area += a; if (a >= (big[2]-big[0])*(big[3]-big[1])) big = q; }
+  const sg = SIGN[id] || ['#5E6E7E', '#fff', 'S'];
+  DEST.push({key:nid(door[0], door[1]), id, name:nm(s), cat, icon: o.kids ? 'kids' : cat, kids:!!o.kids, rects, line, door, sign:{bg:sg[0], fg:sg[1], f:sg[2]},
+    lx:(big[0]+big[2])/2, ly:(big[1]+big[3])/2, t: o.t === 0 ? 0 : area > 3600 ? 1 : 2, store:true});
+}
+for (const p of POIS) { const at = attach(p[5], p[3], p[4]); pending.push([[p[3], p[4]], at]);
+  DEST.push({key:nid(p[3], p[4]), id:p[0], name:p[1], cat:'service', icon:p[2], words:p[6], lx:p[3], ly:p[4], poi:true}); }
+for (const e of ENTR) { const at = attach(e[5], e[3], e[4]); pending.push([[e[3], e[4]], at]);
+  DEST.push({key:nid(e[3], e[4]), id:e[0], name:e[2], short:e[1], cat:'service', icon:'entr', exit:true, lx:e[3], ly:e[4], words:'вход выход парковка'}); }
+for (const a of ANCHORS) { const at = attach(a.line, a.at[0], a.at[1]); pending.push([a.at, at]); a.key = nid(a.at[0], a.at[1]); }
+for (const k in LINES) {
+  const L = LINES[k], ts = [...lp[k]].sort((a, b) => a - b);
+  let prev = null;
+  for (const t of ts) { const id = L.h ? node(t, L.c) : node(L.c, t); if (prev) link(prev, id); prev = id; }
+}
+for (const [d, a] of pending) link(node(d[0], d[1]), node(a[0], a[1]));
+
+function route(from, to){
+  const dist = {}, prev = {}, done = new Set();
+  for (const k in nodes) dist[k] = Infinity;
+  dist[from] = 0;
+  for (;;) {
+    let u = null, best = Infinity;
+    for (const k in dist) if (!done.has(k) && dist[k] < best) { best = dist[k]; u = k; }
+    if (u === null || u === to) break;
+    done.add(u);
+    for (const e of adj[u]) { const nd = dist[u] + e.w; if (nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = u; } }
+  }
+  if (dist[to] === Infinity) return null;
+  const path = [to]; for (let k = to; prev[k]; k = prev[k]) path.unshift(prev[k]);
+  return {path, m:dist[to]};
+}
+/* ---------- trip: polyline, turns, steps ---------- */
+const SPEED = 1.25;
+const turnAngle = (a, b, c) => Math.atan2((b[0]-a[0])*(c[1]-b[1]) - (b[1]-a[1])*(c[0]-b[0]), (b[0]-a[0])*(c[0]-b[0]) + (b[1]-a[1])*(c[1]-b[1])) * 180 / Math.PI;
+function simplify(pts){
+  const out = [];
+  for (const p of pts) { const q = out[out.length-1]; if (!q || Math.hypot(p[0]-q[0], p[1]-q[1]) > 0.05) out.push(p); }
+  for (let i = out.length - 2; i >= 1; i--) if (Math.abs(turnAngle(out[i-1], out[i], out[i+1])) < 10) out.splice(i, 1);
+  return out;
+}
+function planTrip(r, dest, fromXY){
+  const pts = simplify([...(fromXY ? [fromXY] : []), ...r.path.map(k => [nodes[k].x, nodes[k].y])]);
+  if (pts.length < 2) pts.push([pts[0][0] + 0.01, pts[0][1]]);
+  const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  const len = cum[cum.length-1], turns = [];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const deg = turnAngle(pts[i-1], pts[i], pts[i+1]);
+    if (Math.abs(deg) < 25) continue;
+    const left = deg > 0, slight = Math.abs(deg) < 60;
+    turns.push({at:cum[i], ic: slight ? (left ? 'sleft' : 'sright') : (left ? 'left' : 'right'),
+      txt: slight ? (left ? 'Держитесь левее' : 'Держитесь правее') : (left ? 'Поверните налево' : 'Поверните направо'),
+      short: slight ? (left ? 'левее' : 'правее') : (left ? 'налево' : 'направо')});
+  }
+  const steps = []; let from = 0;
+  turns.forEach((t, i) => {
+    const d = Math.round(t.at - from);
+    if (i === 0 && d > 2) steps.push({ic:'straight', txt:`Прямо ${d} м`});
+    else if (i > 0) steps[steps.length-1].txt += `, затем ${d} м`;
+    steps.push({ic:t.ic, txt:t.txt}); from = t.at;
+  });
+  const tail = Math.round(len - from);
+  if (steps.length) steps[steps.length-1].txt += `, затем ${tail} м`; else steps.push({ic:'straight', txt:`Прямо ${tail} м`});
+  steps.push({ic:'flag', txt:`«${dest.name}»`});
+  return {pts, cum, len, turns, steps, path:r.path, meters:Math.round(len), min:Math.max(1, Math.round(len / SPEED / 60))};
+}
+function posAt(T, s){
+  s = clamp(s, 0, T.len);
+  let i = 1; while (i < T.cum.length - 1 && T.cum[i] < s) i++;
+  const k = (s - T.cum[i-1]) / ((T.cum[i] - T.cum[i-1]) || 1), a = T.pts[i-1], b = T.pts[i];
+  return [a[0] + (b[0]-a[0])*k, a[1] + (b[1]-a[1])*k];
+}
+
+/* ---------- state ---------- */
+const $ = id => document.getElementById(id);
+const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const appW = () => $('app').clientWidth || innerWidth, appH = () => $('app').clientHeight || innerHeight;
+const wide = () => appW() >= 880;
+const portrait = () => appW() < appH();
+const BEAR = () => portrait() ? -78 : -6;          // на вертикальном экране длинная сторона ТЦ — вдоль экрана
+const PITCH = () => S.view === '2d' ? 0 : S.view === 'in' ? 74 : portrait() ? 48 : 56;
+const anchorStart = a => ({code:a.code, key:a.key, name:a.name, meta:`QR-${a.code.toUpperCase()} · ${a.where}`});
+const S = {start:anchorStart(ANCHORS[0]), dest:null, trip:null, view:'3d', anim:null, nav:null, picking:false, cat:'all'};
+const destByKey = k => DEST.find(d => d.key === k);
+const catColor = c => tok('--c-' + c);
+let toastT;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+const store = {get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }};
+
+/* ---------- panel ---------- */
+$('mallName').textContent = MALL;
+$('tbMall').textContent = `${MALL} · 1 этаж`;
+$('tbSearch').addEventListener('click', () => { setSheet('full'); $('q').focus(); });
+document.title = REAL ? 'Навигатор МЕГА' : 'Навигатор по ТЦ';
+$('storeCount').textContent = `${DEST.filter(d => d.store).length} мест`;
+function renderHere(){ $('hereName').textContent = S.start.name; $('hereMeta').textContent = S.start.meta; }
+function renderTrip(){
+  const box = $('trip');
+  if (!S.dest) { box.innerHTML = `<p class="note">Найдите место поиском, в списке ниже или нажмите на магазин на карте — маршрут появится здесь.</p>`; return; }
+  const d = S.dest, t = S.trip;
+  const head = `<button type="button" class="trip-head" id="tripHead">${d.sign ? `<div class="ic f-${d.sign.f}" style="background:${d.sign.bg};color:${d.sign.fg}">${mono(d.name)}</div>` : `<div class="ic">${svg(d.icon)}</div>`}<div class="th-t"><h2>${d.name}</h2><div class="meta">`;
+  const chev = `</div></div><span class="chev">${svg('chev', 2)}</span></button>`;
+  if (!t) { box.innerHTML = head + `Вы уже здесь` + chev; bindHead(); return; }
+  box.innerHTML = head + `<span>1 этаж</span><span>${t.min} мин</span><span>${t.meters} м</span>${d.store ? `<span class="hide-collapsed">${CATS[d.cat]}</span>` : ''}` + chev + `
+    <ol class="steps hide-collapsed">${t.steps.map(s => `<li><span class="si">${svg(s.ic, 2)}</span><span>${s.txt}</span></li>`).join('')}</ol>
+    <div class="actions"><button class="btn primary" id="navGo" type="button">${svg('go', 2)}Начать маршрут</button><button class="btn ghost hide-collapsed" id="go" type="button">${svg('play')}Обзор</button><button class="btn ghost hide-collapsed" id="clear" type="button" aria-label="Сбросить маршрут">✕</button></div>`;
+  bindHead();
+  $('go').addEventListener('click', playWalk);
+  $('navGo').addEventListener('click', startNav);
+  $('clear').addEventListener('click', () => { S.dest = null; S.trip = null; stopWalk(); renderAll(); fitAll(); });
+}
+
+function bindHead(){ $('tripHead').addEventListener('click', () => { if (!wide()) setSheet(sheet === 'collapsed' ? 'open' : 'collapsed'); }); }
+const logo = d => d.sign ? `<span class="sw-dot logo f-${d.sign.f}" style="background:${d.sign.bg};color:${d.sign.fg}">${mono(d.name)}</span>`
+  : `<span class="sw-dot logo" style="background:var(--panel-2);color:var(--muted)">${svg(d.icon, 2)}</span>`;
+/* список всего, что есть в ТЦ */
+function renderCatalog(){
+  const box = $('catalog');
+  const groups = Object.keys(CATS);
+  const count = c => DEST.filter(d => d.store && d.cat === c).length;
+  const tabs = [['all', 'Все', DEST.filter(d => d.store).length], ...groups.map(c => [c, CAT_SHORT[c], count(c)]), ['svc', 'Удобства', DEST.filter(d => !d.store).length]];
+  let list = S.cat === 'svc' ? DEST.filter(d => !d.store) : DEST.filter(d => d.store && (S.cat === 'all' || d.cat === S.cat));
+  list = [...list].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  const dist = {}; for (const d of list) { const r = route(S.start.key, d.key); dist[d.key] = r ? Math.round(r.m) : null; }
+  box.innerHTML = `<div class="eyebrow" style="margin-bottom:8px">Всё в ТЦ · ${DEST.length}</div>
+    <div class="cats">${tabs.map(([k, l, n]) => `<button type="button" class="cat" data-c="${k}" aria-pressed="${S.cat === k}">${k !== 'all' && k !== 'svc' ? `<i class="sw-dot" style="background:${catColor(k)}"></i>` : ''}${l}<small>${n}</small></button>`).join('')}</div>
+    <ul class="results cat-list">${list.map(d => `<li><button type="button" data-k="${d.key}">${logo(d)}<span class="nm">${d.name}</span><small>${dist[d.key] != null ? dist[d.key] + ' м' : ''}</small></button></li>`).join('')}</ul>`;
+  box.querySelectorAll('.cat').forEach(b => b.addEventListener('click', () => { S.cat = b.dataset.c; renderCatalog(); }));
+  box.querySelectorAll('.cat-list button').forEach(b => b.addEventListener('click', () => setDest(b.dataset.k)));
+}
+
+const CHIPS = [
+  {label:'Еда', f:d => d.cat === 'food', icon:'food'}, {label:'Туалеты', f:d => d.icon === 'wc', icon:'wc'},
+  {label:'Детям', f:d => d.kids, icon:'kids'}, {label:'Спорт', f:d => d.cat === 'sport', icon:'sport'},
+  {label:'Банкомат', f:d => d.icon === 'atm', icon:'atm'}, {label:'Выход', f:d => d.exit, icon:'entr'}
+];
+function nearest(f){
+  let best = null, bm = Infinity;
+  for (const d of DEST.filter(f)) { const r = route(S.start.key, d.key); if (r && r.m < bm) { bm = r.m; best = d; } }
+  return best;
+}
+function renderChips(){
+  $('chips').innerHTML = CHIPS.map((c, i) => `<button class="chip" type="button" data-i="${i}">${svg(c.icon)}${c.label}</button>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(b => b.addEventListener('click', () => {
+    const d = nearest(CHIPS[+b.dataset.i].f); if (d) { setDest(d.key); toast(`Ближайшее: ${d.name}`); }
+  }));
+}
+function renderLegend(){
+  $('legend').innerHTML = Object.keys(CATS).map(c => `<span><i class="sw-dot" style="background:${catColor(c)}"></i>${CATS[c]}</span>`).join('');
+}
+const norm = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[«»"′'&\-]/g, ' ');
+function renderResults(){
+  const q = norm($('q').value.trim()), ul = $('results');
+  if (!q) { ul.hidden = true; return; }
+  const words = q.split(/\s+/).filter(Boolean);
+  const hay = d => norm(`${d.name} ${CATS[d.cat] || ''} ${d.words || ''} ${d.kids ? 'дети детский игрушки' : ''} ${d.cat === 'food' ? 'еда кафе ресторан фуд корт' : ''} ${d.cat === 'young' || d.cat === 'fam' || d.cat === 'classic' ? 'одежда' : ''}`);
+  const list = DEST.filter(d => words.every(w => hay(d).includes(w)))
+    .sort((a, b) => (norm(b.name).startsWith(words[0]) ? 1 : 0) - (norm(a.name).startsWith(words[0]) ? 1 : 0)).slice(0, 10);
+  ul.hidden = false;
+  ul.innerHTML = list.length ? list.map(d => `<li><button type="button" data-k="${d.key}">${logo(d)}${d.name}<small>${d.store ? CATS[d.cat] : ''}</small></button></li>`).join('')
+    : `<li class="empty">Ничего не нашлось. Попробуйте «кафе», «обувь», «туалет», «детям».</li>`;
+  ul.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { $('q').value = ''; ul.hidden = true; $('q').blur(); setDest(b.dataset.k); }));
+}
+$('q').addEventListener('input', renderResults);
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { const b = $('results').querySelector('button'); if (b) b.click(); } });
+$('q').addEventListener('focus', () => setSheet('full'));
+
+/* bottom sheet: тап по ручке и смахивание пальцем */
+const SHEETS = ['collapsed', 'open', 'full'];
+let sheet = 'open';
+function setSheet(s){
+  sheet = s;
+  $('panel').classList.toggle('collapsed', s === 'collapsed' && !wide());
+  $('panel').classList.toggle('full', s === 'full' && !wide());
+}
+$('grab').addEventListener('click', () => setSheet(sheet === 'collapsed' ? 'open' : 'collapsed'));
+{
+  let y0 = null, sc0 = 0;
+  const p = $('panel');
+  p.addEventListener('touchstart', e => { if (wide()) return; y0 = e.touches[0].clientY; sc0 = p.scrollTop; }, {passive:true});
+  p.addEventListener('touchend', e => {
+    if (y0 === null) return;
+    const dy = e.changedTouches[0].clientY - y0; y0 = null;
+    const i = SHEETS.indexOf(sheet);
+    if (dy < -40 && (sheet !== 'full')) setSheet(SHEETS[i+1]);
+    else if (dy > 50 && sc0 <= 0 && p.scrollTop <= 0 && i > 0) { setSheet(SHEETS[i-1]); $('q').blur(); }
+  }, {passive:true});
+}
+
+/* тема: светлая / тёмная */
+function themeNow(){ const t = document.documentElement.dataset.theme; return t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+function renderThemeBtn(){ const dark = themeNow() === 'dark'; $('themeBtn').innerHTML = svg(dark ? 'sun' : 'moon'); $('themeBtn').setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему'); }
+// по умолчанию светлая (как на стеле); тёмная — кнопкой на карте, выбор запоминается
+document.documentElement.dataset.theme = store.get('mall-theme2') === 'dark' ? 'dark' : 'light';
+$('themeBtn').addEventListener('click', () => { const t = themeNow() === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('mall-theme2', t); renderThemeBtn(); });
+renderThemeBtn();
+
+/* «Я у магазина…» — отметить себя на карте */
+$('pickBtn').addEventListener('click', () => {
+  S.picking = !S.picking;
+  $('app').classList.toggle('picking', S.picking);
+  if (S.picking) { setSheet('collapsed'); toast('Нажмите на магазин или вход, рядом с которым стоите'); }
+});
+function pickAt(d){
+  S.picking = false; $('app').classList.remove('picking');
+  setStart({code:null, key:d.key, name:`У «${d.short || d.name}»`, meta:'отмечено на карте'});
+  toast(`Вы здесь: у «${d.short || d.name}»`);
+}
+/* ---------- map features ---------- */
+function siteFeatures(){
+  const ground = [], lines = [], solid = [], rooms = [], fronts = [];
+  const g = (r, k) => ground.push(poly(rectPx(...r), {k}));
+  const box = (r, h, k, extra) => solid.push(poly(rectPx(...r), Object.assign({k, h, b:0}, extra || {})));
+  // газоны, парковки, пешеходные дорожки
+  [[150,772,1290,794],[66,196,118,794],[440,38,920,58],[1294,226,1348,776],[118,767,150,794]].forEach(r => g(r, 'lawn'));
+  [[150,796,1290,932],[444,-112,916,34]].forEach(r => g(r, 'park'));
+  [[690,780,710,932],[334,780,354,932],[1012,780,1032,932]].forEach(r => g(r, 'walk'));
+  // разметка мест на парковке
+  const stalls = (x0, x1, bands, gaps) => { for (const [y0, y1] of bands) for (let x = x0; x <= x1; x += 5.2) { if (gaps.some(([a, b]) => x > a && x < b)) continue; lines.push(lineF([[x, y0], [x, y1]], {k:'stall'})); } };
+  stalls(158, 1282, [[800,811],[830,841],[841,852],[872,883],[883,894],[914,925]], [[686,714],[330,358],[1008,1036]]);
+  stalls(450, 910, [[-104,-93],[-72,-61],[-61,-50],[-28,-17],[-17,-6],[14,25]], []);
+  // дороги вокруг
+  const roads = [[[0,960],[1420,960]], [[40,-150],[40,960]], [[40,-150],[1385,-150]], [[1385,-150],[1385,960]], [[700,932],[700,960]], [[250,932],[250,960]], [[1150,932],[1150,960]], [[680,34],[680,-150]]];
+  roads.forEach(p => lines.push(lineF(p, {k:'road'})));
+  roads.slice(0, 4).forEach(p => lines.push(lineF(p, {k:'road-mid'})));
+  // деревья
+  const tree = (x, y) => solid.push(poly(circlePx(x, y, 5.5, 10), {k:'tree', h:6 + ((x * 7 + y * 3) % 5) * 0.6, b:0}));
+  for (let x = 165; x < 1285; x += 26) if (![[680,720],[324,364],[1002,1042]].some(([a, b]) => x > a && x < b)) tree(x, 783);
+  for (let y = 215; y < 785; y += 30) tree(92, y);
+  for (let x = 455; x < 915; x += 28) tree(x, 48);
+  for (let y = 240; y < 770; y += 30) tree(1321, y);
+  // пол галереи (плитка), атриум, фонтан
+  g([318,238,1100,792], 'floor');
+  for (let x = 320; x <= 1100; x += 10) lines.push(lineF([[x, 238], [x, 792]], {k:'tile'}));
+  for (let y = 240; y <= 792; y += 10) lines.push(lineF([[318, y], [1100, y]], {k:'tile'}));
+  ground.push(poly(circlePx(700, 555, 42, 48), {k:'atrium'}));
+  ground.push(poly(circlePx(729, 598, 9, 24), {k:'water'}));
+  const glassArr = [];
+  const gbox = (r, h, extra) => glassArr.push(poly(rectPx(...r), Object.assign({k:'glass', h, b:0}, extra || {})));
+  const ao = [];
+  [[664,392,678,408],[722,392,736,408]].forEach(r => box(r, 2.6, 'kiosk'));
+  // атриум: колонны по кругу, растения в кадках, лавочки
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; solid.push(poly(circlePx(700 + Math.cos(a) * 44, 555 + Math.sin(a) * 44, 1.8, 10), {k:'column', h:8, b:0})); }
+  [[668,540],[733,525],[667,571],[712,520],[686,590]].forEach(([x, y]) => { solid.push(poly(circlePx(x, y, 3.2, 12), {k:'kiosk', h:0.6, b:0})); solid.push(poly(circlePx(x, y, 4.6, 12), {k:'tree', h:3.4, b:1.3})); });
+  [[684,530,694,533],[706,575,716,578],[676,553,679,563]].forEach(r => box(r, 0.5, 'furn'));
+  // фасад со стороны парковки: стекло, проёмы у входов
+  const fac = [[318,336],[352,690],[710,1014],[1030,1100]];
+  fac.forEach(([a, b]) => { gbox([a, 790, b, 792], 7); ao.push(lineF([[a, 791], [b, 791]], {})); });
+  // магазины: пол, стены, витрина с проёмом-входом, обстановка внутри
+  const WT = 0.7;
+  for (const d of DEST.filter(d => d.store)) {
+    const H = d.t === 0 ? 6 : 4, rs = d.rects, [dx, dy] = d.door;
+    const inOther = (x, y, self) => rs.some(q => q !== self && x > q[0] - 0.01 && x < q[2] + 0.01 && y > q[1] - 0.01 && y < q[3] + 0.01);
+    const bg = d.sign.bg;
+    for (const r of rs) {
+      rooms.push(poly(rectPx(...r), {cat:d.cat, id:d.id}));
+      const edges = [{h:1, c:r[1], a:r[0], b:r[2], o:-1, s:'n'}, {h:1, c:r[3], a:r[0], b:r[2], o:1, s:'s'}, {h:0, c:r[0], a:r[1], b:r[3], o:-1, s:'w'}, {h:0, c:r[2], a:r[1], b:r[3], o:1, s:'e'}];
+      for (const e of edges) e.door = Math.abs((e.h ? dy : dx) - e.c) < 1 && (e.h ? dx : dy) >= e.a && (e.h ? dx : dy) <= e.b;
+      const de = edges.find(e => e.door), doorSide = de ? de.s : null, backSide = doorSide ? {n:'s', s:'n', w:'e', e:'w'}[doorSide] : null;
+      for (const e of edges) {
+        const bp = new Set([e.a, e.b]);
+        for (const q of rs) if (q !== r) (e.h ? [q[0], q[2]] : [q[1], q[3]]).forEach(v => { if (v > e.a && v < e.b) bp.add(v); });
+        const ts = [...bp].sort((p, q) => p - q);
+        const rect = (s, t, w) => e.h ? [s, e.o < 0 ? e.c : e.c - w, t, e.o < 0 ? e.c + w : e.c] : [e.o < 0 ? e.c : e.c - w, s, e.o < 0 ? e.c + w : e.c, t];
+        for (let i = 0; i < ts.length - 1; i++) {
+          const m = (ts[i] + ts[i+1]) / 2;
+          if (inOther(e.h ? m : e.c + e.o, e.h ? e.c + e.o : m, r)) continue;
+          const seg = (s, t, glass) => {
+            if (t - s < 0.5) return;
+            if (glass) gbox(rect(s, t, WT), 2.7, {id:d.id});
+            // задняя стена изнутри — фирменного цвета
+            else if (e.s === backSide) { box(rect(s, t, WT * 0.55), H, 'wall', {id:d.id}); box(rect(s + 0.8, t - 0.8, WT), H - 0.6, 'accent', {id:d.id, bg}); }
+            else box(rect(s, t, WT), H, 'wall', {id:d.id});
+            ao.push(lineF(e.h ? [[s, e.c], [t, e.c]] : [[e.c, s], [e.c, t]], {}));
+          };
+          if (e.door) {
+            const dc = e.h ? dx : dy, gw = Math.min(5, (ts[i+1] - ts[i]) / 4);
+            seg(ts[i], Math.min(ts[i+1], dc - gw), true); seg(Math.max(ts[i], dc + gw), ts[i+1], true);
+            // вывеска: цветной козырёк над витриной на всю ширину, по центру — табличка повыше
+            solid.push(poly(rectPx(...rect(ts[i], ts[i+1], WT + 0.5)), {k:'fascia', h:H - 0.15, b:2.7, id:d.id, bg}));
+            fronts.push(lineF(e.h ? [[ts[i] + 1, e.c - e.o * 1.2], [ts[i+1] - 1, e.c - e.o * 1.2]] : [[e.c - e.o * 1.2, ts[i] + 1], [e.c - e.o * 1.2, ts[i+1] - 1]], {bg}));
+            const pw = Math.min(14, (ts[i+1] - ts[i]) * 0.5);
+            if (dc < ts[i] || dc > ts[i+1]) continue;
+            solid.push(poly(rectPx(...rect(dc - pw / 2, dc + pw / 2, WT + 1.1)), {k:'fascia', h:H + 0.9, b:2.6, id:d.id, bg}));
+            // коврик у входа
+            const mr = e.h ? [dc - gw, e.o < 0 ? e.c + 1 : e.c - 6, dc + gw, e.o < 0 ? e.c + 6 : e.c - 1] : [e.o < 0 ? e.c + 1 : e.c - 6, dc - gw, e.o < 0 ? e.c + 6 : e.c - 1, dc + gw];
+            rooms.push(poly(rectPx(...mr), {id:d.id, mat:1}));
+          } else seg(ts[i], ts[i+1], false);
+        }
+      }
+      // обстановка
+      const mg = {n:3.5, s:3.5, w:3.5, e:3.5}; if (doorSide) mg[doorSide] = 11;
+      const x0 = r[0] + mg.w, x1 = r[2] - mg.e, y0 = r[1] + mg.n, y1 = r[3] - mg.s, W = x1 - x0, Hh = y1 - y0;
+      if (W < 8 || Hh < 8) continue;
+      const fb = (q, h) => box(q, h, 'furn', {id:d.id});
+      if (d.cat === 'food') {
+        // стойка у дальней стены и столики
+        const back = {n:'s', s:'n', w:'e', e:'w'}[doorSide || 's'];
+        if (back === 'n') fb([x0, r[1] + 1.5, x1, r[1] + 4], 1.1); else if (back === 's') fb([x0, r[3] - 4, x1, r[3] - 1.5], 1.1);
+        else if (back === 'w') fb([r[0] + 1.5, y0, r[0] + 4, y1], 1.1); else fb([r[2] - 4, y0, r[2] - 1.5, y1], 1.1);
+        for (let x = x0 + 4; x < x1 - 2; x += 8) for (let y = y0 + 5; y < y1 - 2; y += 8) solid.push(poly(circlePx(x, y, 1.6, 10), {k:'furn', h:0.75, b:0, id:d.id}));
+      } else if (d.cat === 'service' || d.cat === 'sport' || d.cat === 'elec') {
+        // ряды стеллажей вдоль длинной стороны
+        const hs = d.t === 0 ? 2.2 : 1.6, step = d.t === 0 ? 7 : 6;
+        if (W >= Hh) for (let y = y0 + 1; y + 1.6 <= y1; y += step) fb([x0, y, x1, y + 1.6], hs);
+        else for (let x = x0 + 1; x + 1.6 <= x1; x += step) fb([x, y0, x + 1.6, y1], hs);
+      } else {
+        // одежда: острова и стойки вдоль стен
+        for (let x = x0 + 3; x + 5 <= x1 - 1; x += 12) for (let y = y0 + 3; y + 2.6 <= y1 - 1; y += 10) fb([x, y, x + 5, y + 2.6], 1.2);
+        if (doorSide !== 'w') fb([r[0] + 1, y0, r[0] + 2.4, y1], 2.1);
+        if (doorSide !== 'e') fb([r[2] - 2.4, y0, r[2] - 1, y1], 2.1);
+      }
+    }
+  }
+  // оттенки магазина для пола, коврика и обстановки (светлая и тёмная тема)
+  const sgn = id => { const d = DEST.find(x => x.id === id); return d && d.sign ? d.sign.bg : null; };
+  for (const f of rooms) { const c = sgn(f.properties.id); if (!c) continue; const p = f.properties;
+    p.fl = p.mat ? mix(c, '#FFFFFF', 0.55) : mix(c, '#FFFFFF', 0.09); p.fd = p.mat ? mix(c, '#182130', 0.6) : mix(c, '#182130', 0.16); }
+  for (const f of solid) { const p = f.properties; if (p.k !== 'furn' || !p.id) continue; const c = sgn(p.id); if (!c) continue;
+    p.fl = mix(c, '#E4E8EE', 0.28); p.fd = mix(c, '#2A3444', 0.35); }
+  return {ground, lines, rooms, ao, solid, glass:glassArr, fronts};
+}
+
+/* ---------- map ---------- */
+let map = null, ready = false, selId = '__none';
+const markers = {labels:[], route:[]};
+function paint(){
+  if (!ready) return;
+  const T = tok;
+  map.setPaintProperty('bg', 'background-color', T('--paper'));
+  map.setPaintProperty('ground', 'fill-color', ['match', ['get','k'], 'lawn', T('--lawn'), 'park', T('--park'), 'walk', T('--floor'), 'floor', T('--floor'), 'atrium', T('--atrium'), 'water', T('--water'), T('--park')]);
+  map.setPaintProperty('road', 'line-color', T('--road'));
+  map.setPaintProperty('road-mid', 'line-color', T('--road-line'));
+  map.setPaintProperty('stall', 'line-color', T('--stall'));
+  map.setPaintProperty('tile', 'line-color', T('--tile'));
+  map.setPaintProperty('ao', 'line-color', T('--ao'));
+  map.setPaintProperty('route-glow', 'line-color', T('--signal'));
+  map.setPaintProperty('route-casing', 'line-color', T('--panel'));
+  map.setPaintProperty('route', 'line-color', T('--signal'));
+  const cat = ['match', ['get','cat'], 'fam', T('--c-fam'), 'sport', T('--c-sport'), 'young', T('--c-young'), 'classic', T('--c-classic'), 'food', T('--c-food'), 'elec', T('--c-elec'), T('--c-service')];
+  const sel = ['==', ['get','id'], selId];
+  const dk = themeNow() === 'dark' ? 'fd' : 'fl';
+  map.setPaintProperty('rooms', 'fill-color', ['case', ['all', sel, ['!', ['has', 'mat']]], T('--signal-soft'), ['has', dk], ['get', dk], T('--room')]);
+  map.setPaintProperty('route-pts', 'circle-color', T('--panel'));
+  map.setPaintProperty('route-pts', 'circle-stroke-color', T('--signal'));
+  map.setPaintProperty('solid', 'fill-extrusion-color', ['case', ['all', sel, ['==', ['get','k'], 'wall']], T('--signal'), ['has', 'bg'], ['get', 'bg'],
+    ['match', ['get','k'], 'wall', T('--wall'), 'column', T('--wall'), 'furn', T('--furn'), 'tree', T('--tree'), 'kiosk', T('--kiosk'), T('--kiosk')]]);
+  map.setPaintProperty('glass', 'fill-extrusion-color', ['case', sel, T('--signal'), T('--glass')]);
+  map.setPaintProperty('furn', 'fill-extrusion-color', ['coalesce', ['get', dk], T('--furn')]);
+  const dark = themeNow() === 'dark';
+  map.setPaintProperty('ao', 'line-opacity', dark ? 0.5 : 0.16);
+  map.setPaintProperty('room-edge', 'line-color', ['case', sel, T('--signal'), dark ? T('--wall') : '#C2CBD7']);
+  map.setLight({anchor:'map', color:'#ffffff', intensity: dark ? 0.32 : 0.42, position:[1.5, 210, 40]});
+  try { if (map.setSky) map.setSky({'sky-color':T('--paper'), 'horizon-color':T('--floor'), 'fog-color':T('--paper'), 'sky-horizon-blend':0.6, 'horizon-fog-blend':0.7, 'fog-ground-blend':0.85}); } catch (e) {}
+}
+function boundsPx(pts){
+  let a = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of pts) { a[0] = Math.min(a[0], x); a[1] = Math.min(a[1], y); a[2] = Math.max(a[2], x); a[3] = Math.max(a[3], y); }
+  return [LL(a[0], a[1]), LL(a[2], a[3])];
+}
+function pad(){
+  if (wide()) return {left:420, right:80, top:50, bottom:50};
+  const ph = $('panel').getBoundingClientRect().height;
+  return {left:30, right:66, top:84 + (parseFloat(getComputedStyle($('app')).getPropertyValue('--sat')) || 0), bottom:Math.min(ph + 16, appH() * 0.62)};
+}
+function fitM(pts, dur){ // pts — метры
+  if (!ready) return;
+  const b = S.reBear ? BEAR() : map.getBearing(); S.reBear = false;
+  map.fitBounds(boundsPx(pts), {padding:pad(), bearing:b, pitch:PITCH(), maxZoom:19.6, duration: reduce ? 0 : (dur == null ? 900 : dur)});
+}
+function fitAll(dur){ if (S.view === 'in') return goInside(dur); fitM([[X(330), Y(250)], [X(1090), Y(780)]], dur); }
+// вид изнутри: камера на уровне глаз у точки «Вы здесь», смотрит вдоль маршрута
+function goInside(dur){
+  if (!ready) return;
+  const st = nodes[S.start.key], p = pad();
+  let b = map.getBearing();
+  if (S.trip && S.trip.len > 1) { const q = posAt(S.trip, Math.min(S.trip.len, 14)); b = Math.atan2(q[0] - st.x, q[1] - st.y) * 180 / Math.PI; }
+  const vis = appH() - p.top - p.bottom;
+  map.easeTo({center:LL(st.x, st.y), bearing:b, pitch:PITCH(), zoom: wide() ? 20 : 20.2,
+    padding:{left:p.left, right:p.right, top:p.top + vis * 0.5, bottom:p.bottom}, duration: reduce ? 0 : (dur == null ? 1200 : dur)});
+}
+function fitTrip(dur){
+  if (S.view === 'in') return goInside(dur);
+  if (!S.trip) return fitAll(dur);
+  const pts = [...S.trip.pts]; const c = posAt(S.trip, S.trip.len / 2);
+  pts.push([c[0] - 30, c[1] - 20], [c[0] + 30, c[1] + 20]);
+  fitM(pts, dur);
+}
+function mk(el, lngLat, anchor, list){
+  const m = new maplibregl.Marker({element:el, anchor:anchor || 'center'}).setLngLat(lngLat).addTo(map);
+  m._el = el; (list || markers.route).push(m); return m;
+}
+function buildLabels(){
+  for (const d of DEST) {
+    const el = document.createElement('button'); el.type = 'button';
+    if (d.store) { el.className = `lbl sign t${d.t} f-${d.sign.f}`; el.style.setProperty('--sb', d.sign.bg); el.style.setProperty('--sf', d.sign.fg); el.innerHTML = `<span>${d.name}</span>`; }
+    else if (d.exit) { el.className = 'poi ent'; el.innerHTML = `${svg('entr', 2)}<span>${d.short}</span>`; }
+    else { el.className = 'poi'; el.innerHTML = svg(d.icon); el.title = d.name; }
+    el.setAttribute('aria-label', d.name);
+    el.addEventListener('click', ev => { ev.stopPropagation(); S.picking ? pickAt(d) : setDest(d.key); });
+    const m = mk(el, LL(X(d.lx), Y(d.ly)), 'center', markers.labels); m._key = d.key; m._d = d; m._xy = [X(d.lx), Y(d.ly)];
+  }
+  for (const a of ANCHORS) {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'poi qr'; el.innerHTML = `${svg('qr', 2)}<span>${a.code.toUpperCase()}</span>`;
+    el.title = `QR-${a.code.toUpperCase()} · ${a.name} (${a.where}). Нажмите — как будто отсканировали`;
+    el.setAttribute('aria-label', `QR-код ${a.code.toUpperCase()}, ${a.name}`);
+    el.addEventListener('click', ev => { ev.stopPropagation(); if (S.nav) { if (!S.nav.arrived) navRelocate(a); return; } setStart(anchorStart(a)); toast(`Отсканирован QR-${a.code.toUpperCase()}: ${a.name}`); });
+    const qx = a.at[0] + 8, qy = a.at[1] - 8;   // табличка сбоку от прохода, не на линии маршрута
+    const m = mk(el, LL(X(qx), Y(qy)), 'center', markers.labels); m._xy = [X(qx), Y(qy)]; m._qr = a.key;
+  }
+}
+// при взгляде изнутри дальние подписи сбиваются у горизонта — показываем только ближние
+function updateFar(){
+  if (!ready) return;
+  const low = map.getPitch() > 62, c = map.getCenter();
+  const cx = (c.lng - LNG0) / KX, cy = (c.lat - LAT0) / K, R = 55;
+  for (const m of markers.labels) {
+    const far = low && m._xy && Math.hypot(m._xy[0] - cx, m._xy[1] - cy) > R && !(S.dest && m._key === S.dest.key);
+    if (m._far !== far) { m._far = far; m._el.classList.toggle('far', far); }
+  }
+}
+function refreshLabels(){
+  for (const m of markers.labels) {
+    if (m._d) { m._el.classList.toggle('sel', !!S.dest && m._key === S.dest.key); m._el.classList.toggle('at', m._key === S.start.key); }
+    if (m._qr) m._el.classList.toggle('at', m._qr === S.start.key);   // где стоим, там «Вы здесь»
+  }
+}
+function drawRoute(){
+  if (!ready) return;
+  for (const m of markers.route) m.remove();
+  markers.route = [];
+  const st = nodes[S.start.key];
+  const you = document.createElement('div'); you.className = 'you'; you.innerHTML = `<span class="t">Вы здесь</span><span class="p"></span>`;
+  mk(you, LL(st.x, st.y), 'bottom');
+  const fc = {type:'FeatureCollection', features:[]};
+  if (S.trip) {
+    fc.features.push({type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:S.trip.pts.map(p => LL(p[0], p[1]))}});
+  }
+  if (S.dest) {
+    // выноска у цели: синий значок и название, хвостик к точке на маршруте
+    const dn = nodes[S.dest.key], co = document.createElement('div'); co.className = 'callout';
+    const sg = S.dest.sign;
+    co.innerHTML = `<div class="cbox"><span class="cic${sg ? ` f-${sg.f}` : ''}"${sg ? ` style="background:${sg.bg};color:${sg.fg}"` : ''}>${sg ? mono(S.dest.name) : svg(S.dest.icon, 2)}</span><span class="ctx">${S.dest.name}</span></div><span class="ctail"></span><span class="cdot"></span>`;
+    mk(co, LL(dn.x, dn.y), 'bottom');
+  }
+  map.getSource('route').setData(fc);
+  setRoutePts(S.trip);
+  selId = S.dest && S.dest.store ? S.dest.id : '__none'; paint();
+}
+// точки на поворотах маршрута (как узлы на макете)
+function setRoutePts(T, s){
+  const f = [];
+  if (T) for (let i = 1; i < T.pts.length - 1; i++) if (T.cum[i] > (s || 0)) f.push({type:'Feature', properties:{}, geometry:{type:'Point', coordinates:LL(T.pts[i][0], T.pts[i][1])}});
+  map.getSource('route-pts').setData({type:'FeatureCollection', features:f});
+}
+
+/* обзор: точка пробегает маршрут */
+function stopWalk(){
+  if (S.anim) { cancelAnimationFrame(S.anim.raf); if (S.anim.m) S.anim.m.remove(); S.anim = null; }
+}
+function playWalk(){
+  if (!S.trip || !ready) return;
+  stopWalk(); fitTrip();
+  const el = document.createElement('div'); el.className = 'walker';
+  const T = S.trip, m = new maplibregl.Marker({element:el}).setLngLat(LL(T.pts[0][0], T.pts[0][1])).addTo(map);
+  const dur = reduce ? 0 : Math.max(2500, T.len / 40 * 1000);
+  S.anim = {m}; let t0 = null;
+  const frame = ts => {
+    if (!S.anim) return; if (t0 === null) t0 = ts;
+    const p = dur ? Math.min(1, (ts - t0) / dur) : 1, q = posAt(T, p * T.len);
+    m.setLngLat(LL(q[0], q[1]));
+    if (p < 1) S.anim.raf = requestAnimationFrame(frame); else { toast(`Вы на месте: ${S.dest.name}`); setTimeout(stopWalk, 1500); }
+  };
+  S.anim.raf = requestAnimationFrame(frame);
+}
+/* ---------- ведение как в автонавигаторе ---------- */
+// Демо: точка идёт сама (×5). «Компас и шаги»: датчики телефона, точка идёт по проходам туда, куда идёт человек.
+// На компьютере датчиков нет — тот же расчёт, но шаг и поворот кнопками или стрелками клавиатуры.
+const SIM = SPEED * 5, STEP_M = 0.7;
+let puck = null;
+const bearingOf = (a, b) => Math.atan2(b[0]-a[0], b[1]-a[1]) * 180 / Math.PI;
+const meters = d => d < 3 ? 'Сейчас' : `${Math.round(d)} м`;
+const hhmm = d => d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+function maneuver(){
+  const N = S.nav, T = S.trip, name = S.dest.name;
+  if (N.arrived) return {key:'arr', ic:'flag', big:'Вы на месте', instr:name, sub:S.dest.store ? CATS[S.dest.cat] : ''};
+  const i = T.turns.findIndex(t => t.at > N.s + 0.4);
+  if (i >= 0) {
+    const t = T.turns[i], n2 = T.turns[i+1];
+    return {key:'t' + i, ic:t.ic, d:t.at - N.s, instr:t.txt, sub:`к «${name}»`, then: n2 ? {ic:n2.ic, txt:`Затем ${n2.short}`} : {ic:'flag', txt:`Затем «${name}»`}};
+  }
+  return {key:'end', ic:'flag', d:T.len - N.s, instr:`«${name}»`, sub:'по ходу движения'};
+}
+function renderNav(){
+  const N = S.nav, M = maneuver();
+  if (M.key !== N.mkey) {
+    N.mkey = M.key;
+    $('navTop').innerHTML = `<div class="man"><div class="arrow">${svg(M.ic, 2.4)}</div><div class="mt"><div class="dist" id="navDist"></div><div class="instr">${M.instr}</div><div class="sub">${M.sub}</div></div></div>`
+      + (M.then ? `<div class="then">${svg(M.then.ic, 2.2)}<span>${M.then.txt}</span></div>` : '');
+  }
+  const dt = M.d != null ? meters(M.d) : M.big; if ($('navDist').textContent !== dt) $('navDist').textContent = dt;
+  const mode = N.arrived ? 'arr' : N.mode + (N.playing ? 'p' : '');
+  if (mode !== N.bmode) {
+    N.bmode = mode;
+    $('navBot').innerHTML = N.arrived
+      ? `<div class="nav-row"><div class="vtxt"><b>${S.dest.name}</b><span>Маршрут пройден${N.mode !== 'demo' ? ` · ${N.steps} шагов` : ''}${N.reroutes ? ` · путь перестраивался ${N.reroutes} раз` : ''}</span></div></div>
+         <div class="actions"><button class="btn primary" data-act="done" type="button">Готово</button></div>`
+      : `<div class="nav-row"><div class="eta"><b id="navEta"></b><span id="navRest"></span></div>
+           ${N.mode === 'demo' ? `<button class="round" data-act="play" type="button" aria-label="${N.playing ? 'Пауза' : 'Продолжить'}">${svg(N.playing ? 'pause' : 'play', 2.4)}</button>` : ''}
+           <button class="round" data-act="steps" type="button" aria-pressed="${N.mode !== 'demo'}" aria-label="Компас и шаги телефона" title="Компас и шаги телефона">${svg('steps', 1.6)}</button>
+           <button class="btn end" data-act="end" type="button">Завершить</button></div>
+         ${N.mode === 'pad' ? `<div class="pad"><button type="button" class="round" data-act="tl" aria-label="Повернуть налево" title="Налево (←)">${svg('turnl', 2)}</button>
+           <button type="button" class="btn ghost" data-act="fwd" title="Шаг вперёд (↑)">${svg('straight', 2.2)}Шаг вперёд</button>
+           <button type="button" class="round" data-act="tr" aria-label="Повернуть направо" title="Направо (→)">${svg('turnr', 2)}</button></div>` : ''}
+         <p class="sim" id="navNote"></p>`;
+    requestAnimationFrame(() => S.nav && $('app').style.setProperty('--botH', $('navBot').offsetHeight + 'px'));
+  }
+  if (!N.arrived) {
+    const left = S.trip.len - N.s, sec = left / SPEED;
+    const eta = sec < 45 ? '< 1 мин' : `${Math.round(sec / 60)} мин`, rest = `${Math.round(left)} м · прибытие ${hhmm(new Date(Date.now() + sec * 1000))}`;
+    if ($('navEta').textContent !== eta) $('navEta').textContent = eta;
+    if ($('navRest').textContent !== rest) $('navRest').textContent = rest;
+    const note = N.mode === 'pad' ? 'Проверка без телефона: ↑ — шаг, ← → — поворот (клавиши или кнопки). Сверните не туда — путь перестроится. Нажмите QR на карте — точка встанет к нему.'
+      : N.mode === 'steps' && N.free ? `Компас и шаги: ${N.steps} шаг. Точка идёт туда, куда вы, и держится проходов${N.calN < 5 ? ' (первые шаги — по маршруту, компас подстраивается)' : ''}. Свернули — путь перестроится. QR по пути — точка уточнится.`
+      : N.mode === 'steps' ? `Идите — точка движется по вашим шагам вдоль маршрута: ${N.steps} шаг. Попался QR-код — отсканируйте, точка уточнится.`
+      : 'Демо: точка идёт сама. Кнопка со следами — компас и шаги телефона (на компьютере — шаг и поворот стрелками).';
+    if ($('navNote').textContent !== note) $('navNote').textContent = note;
+  }
+}
+function navPadding(){
+  const top = $('navTop').offsetHeight + 10 + (parseFloat(getComputedStyle($('app')).getPropertyValue('--sat')) || 0), bot = $('navBot').offsetHeight;
+  if (wide()) return {left:470, right:40, top:40, bottom:40};
+  return {left:0, right:0, top:top + (appH() - top - bot) * 0.38, bottom:bot};
+}
+/* ---------- где человек: шаги + компас + проходы ----------
+   Точка ходит только по проходам (граф коридоров): шаг 0,7 м ложится на проход, на развилке выбирается тот проход,
+   куда смотрит телефон. Сквозь стены точка не ходит — это и гасит ошибку компаса и счёта шагов.
+   Свернул не туда (дальше 5 м от маршрута) — путь перестраивается от того места, где человек сейчас. */
+const BUILDING_ROT = 0;   // на сколько градусов «верх» плана повёрнут от севера — задаётся один раз при установке в ТЦ
+const rad = d => d * Math.PI / 180;
+const angN = a => ((a % 360) + 540) % 360 - 180;
+const compass = {h:null, fn:null};
+function edgeOf(P){ const A = nodes[P.a], B = nodes[P.b], L = Math.hypot(B.x - A.x, B.y - A.y) || 1e-6; return {A, B, L, d:[(B.x - A.x) / L, (B.y - A.y) / L]}; }
+function posXY(P){ const E = edgeOf(P); return [E.A.x + E.d[0] * P.t, E.A.y + E.d[1] * P.t]; }
+const edgeBear = P => { const E = edgeOf(P); return bearingOf([E.A.x, E.A.y], [E.B.x, E.B.y]); };
+// ближайший проход к точке; при равенстве — тот, что ведёт в сторону ahead
+function snapToGraph(xy, ahead){
+  let best = null, bs = Infinity;
+  const av = ahead ? (() => { const l = Math.hypot(ahead[0] - xy[0], ahead[1] - xy[1]) || 1; return [(ahead[0] - xy[0]) / l, (ahead[1] - xy[1]) / l]; })() : null;
+  for (const a in adj) for (const e of adj[a]) {
+    const A = nodes[a], B = nodes[e.to], L = Math.hypot(B.x - A.x, B.y - A.y); if (L < 0.05) continue;
+    const k = clamp(((xy[0] - A.x) * (B.x - A.x) + (xy[1] - A.y) * (B.y - A.y)) / (L * L), 0, 1);
+    const d = Math.hypot(xy[0] - (A.x + (B.x - A.x) * k), xy[1] - (A.y + (B.y - A.y) * k));
+    const sc = d - (av ? 0.3 * ((B.x - A.x) * av[0] + (B.y - A.y) * av[1]) / L : 0);
+    if (sc < bs) { bs = sc; best = {a, b:e.to, t:k * L}; }
+  }
+  return best;
+}
+function canBranch(at, hv){
+  let best = null, bc = 0.55;
+  for (const e of adj[at]) {
+    const A = nodes[at], B = nodes[e.to], L = Math.hypot(B.x - A.x, B.y - A.y); if (L < 0.05) continue;
+    const c = ((B.x - A.x) * hv[0] + (B.y - A.y) * hv[1]) / L; if (c > bc) { bc = c; best = e.to; }
+  }
+  return best;
+}
+function branch(P, at, hv){ const to = canBranch(at, hv); if (!to) return false; P.a = at; P.b = to; P.t = 0; return true; }
+// шаг длиной len в направлении hd (градусы от «верха» плана); false — впереди стена, точка стоит
+function walkStep(P, hd, len){
+  const hv = [Math.sin(rad(hd)), Math.cos(rad(hd))];
+  let rem = len;
+  for (let g = 0; rem > 0.001 && g < 8; g++) {
+    let E = edgeOf(P), c = hv[0] * E.d[0] + hv[1] * E.d[1];
+    if (Math.abs(c) < 0.5) {                       // смотрит поперёк прохода: свернуть можно только у развилки
+      const near = P.t < 2.5 ? P.a : E.L - P.t < 2.5 ? P.b : null;
+      if (near && branch(P, near, hv)) continue;
+      // повернул чуть раньше развилки — точка дотягивается до ближайшей развилки в ту сторону (до 8 м)
+      const toB = E.L - P.t <= 8 && canBranch(P.b, hv), toA = P.t <= 8 && canBranch(P.a, hv);
+      if (toB || toA) {
+        if (!toB || (toA && P.t < E.L - P.t)) { [P.a, P.b] = [P.b, P.a]; P.t = E.L - P.t; }
+        const go = Math.min(rem, E.L - P.t); P.t += go; rem -= go;
+        if (P.t >= E.L - 1e-6) branch(P, P.b, hv);
+        continue;
+      }
+      return false;
+    }
+    if (c < 0) { [P.a, P.b] = [P.b, P.a]; P.t = E.L - P.t; c = -c; E = edgeOf(P); }
+    const adv = rem * c;
+    if (P.t + adv < E.L) { P.t += adv; rem = 0; }
+    else { rem -= (E.L - P.t) / c; P.t = E.L; if (!branch(P, P.b, hv)) return true; }
+  }
+  return true;
+}
+function projTrip(T, p){
+  let best = {s:0, d:Infinity};
+  for (let i = 1; i < T.pts.length; i++) {
+    const a = T.pts[i-1], b = T.pts[i], L = (T.cum[i] - T.cum[i-1]) || 1e-6;
+    const k = clamp(((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (L * L), 0, 1);
+    const d = Math.hypot(p[0] - a[0] - (b[0] - a[0]) * k, p[1] - a[1] - (b[1] - a[1]) * k);
+    if (d < best.d - 0.01) best = {s:T.cum[i-1] + k * L, d};
+  }
+  return best;
+}
+function reroute(why){
+  const N = S.nav, P = N.pos, xy = posXY(P), E = edgeOf(P);
+  const ra = route(P.a, S.dest.key), rb = route(P.b, S.dest.key);
+  const da = ra ? ra.m + P.t : Infinity, db = rb ? rb.m + E.L - P.t : Infinity;
+  const r = da <= db ? ra : rb; if (!r) return;
+  S.trip = planTrip(r, S.dest, xy); N.s = 0; N.mkey = null; N.reroutes = (N.reroutes || 0) + 1;
+  toast(why || 'Свернули с маршрута — путь перестроен');
+}
+function afterMove(){
+  const N = S.nav, xy = posXY(N.pos); N.xy = xy;
+  const dn = nodes[S.dest.key];
+  if (Math.hypot(xy[0] - dn.x, xy[1] - dn.y) < 2.5) { N.s = S.trip.len; return; }
+  let pr = projTrip(S.trip, xy);
+  if (pr.d > 5) { reroute(); pr = projTrip(S.trip, xy); }
+  N.s = pr.s;
+}
+function enterFree(N){
+  const T = S.trip, xy = posAt(T, N.s), ah = posAt(T, N.s + 4);
+  N.pos = snapToGraph(xy, ah); N.free = true; N.xy = posXY(N.pos); N.hd = edgeBear(N.pos);
+  N.cal = 0; N.calN = 0; N.calS = [0, 0];
+}
+// один шаг человека
+function onStep(){
+  const N = S.nav; if (!N || N.arrived) return;
+  N.steps++;
+  if (!N.free) { N.s = Math.min(S.trip.len, N.s + STEP_M); return; }
+  if (N.mode === 'steps') {
+    const raw = compass.h - BUILDING_ROT;
+    if (N.calN < 5) {                  // первые шаги идёт по маршруту — по ним подстраиваем компас под здание
+      const eb = edgeBear(N.pos), df = rad(angN(eb - raw));
+      N.calS[0] += Math.sin(df); N.calS[1] += Math.cos(df); N.calN++;
+      N.cal = Math.atan2(N.calS[0], N.calS[1]) * 180 / Math.PI; N.hd = eb;
+    } else N.hd = raw + N.cal;
+  }
+  const ok = walkStep(N.pos, N.hd, STEP_M);
+  if (!ok && N.mode === 'pad' && performance.now() - (N.wallT || 0) > 1500) { N.wallT = performance.now(); toast('Тут прохода нет — повернитесь'); }
+  afterMove();
+}
+// QR-код по пути: точка встаёт к нему, путь — от него
+function navRelocate(a){
+  const N = S.nav, n = nodes[a.key], r = route(a.key, S.dest.key); if (!r) return;
+  S.trip = planTrip(r, S.dest); N.s = 0; N.mkey = null; N.arrived = false;
+  if (N.free) { N.pos = snapToGraph([n.x, n.y], posAt(S.trip, 4)); N.xy = posXY(N.pos); if (N.mode === 'pad') N.hd = edgeBear(N.pos); }
+  toast(`QR-${a.code.toUpperCase()}: точка уточнена, путь от неё`);
+}
+function navFrame(ts){
+  const N = S.nav; if (!N) return;
+  const dt = N.last ? Math.min(0.1, (ts - N.last) / 1000) : 0; N.last = ts;
+  const T = S.trip;
+  if (N.mode === 'demo' && N.playing && !N.arrived) N.s = Math.min(T.len, N.s + dt * SIM);
+  let p;
+  if (N.free) {
+    if (N.mode === 'steps' && compass.h != null && N.calN >= 5) N.hd = compass.h - BUILDING_ROT + N.cal;
+    p = N.xy; N.head = N.hd;
+  } else {
+    p = posAt(T, N.s); const q = posAt(T, N.s + 2);
+    if (Math.hypot(q[0]-p[0], q[1]-p[1]) > 0.2) N.head = bearingOf(p, q);
+  }
+  if (N.s >= T.len - 0.01 && !N.arrived) { N.arrived = true; N.playing = false; toast(`Вы на месте: ${S.dest.name}`); }
+  puck.setLngLat(LL(p[0], p[1])).setRotation(N.head);
+  if (N.follow) {
+    N.camB += (((N.head - N.camB + 540) % 360) - 180) * Math.min(1, dt * 3.5);
+    const inside = S.view === 'in';
+    map.jumpTo({center:LL(p[0], p[1]), bearing:N.camB, pitch: inside ? 72 : 60, zoom: inside ? 20.3 : wide() ? 19.4 : 19.1, padding:navPadding()});
+    if (inside) updateFar();
+  }
+  if (!N.lastR || ts - N.lastR > 90) {
+    N.lastR = ts;
+    const rest = [p, ...T.pts.filter((x, j) => T.cum[j] > N.s)];
+    map.getSource('route').setData({type:'FeatureCollection', features: rest.length > 1 ? [{type:'Feature', properties:{}, geometry:{type:'LineString', coordinates:rest.map(x => LL(x[0], x[1]))}}] : []});
+    setRoutePts(T, N.s);
+  }
+  renderNav();
+  N.raf = requestAnimationFrame(navFrame);
+}
+function startNav(){
+  if (!S.trip || !ready) return;
+  stopWalk(); endNav(true);
+  const T = S.trip;
+  S.nav = {s:0, playing:true, follow:true, camB:map.getBearing(), head:bearingOf(T.pts[0], T.pts[1]), arrived:false, mode:'demo', steps:0};
+  const el = document.createElement('div'); el.className = 'puck';
+  el.innerHTML = '<svg viewBox="0 0 46 46"><circle class="halo" cx="23" cy="23" r="22"/><path class="ar" d="M23 8 L34 35 L23 29 L12 35 Z"/></svg>';
+  puck = new maplibregl.Marker({element:el, rotationAlignment:'map', pitchAlignment:'map'}).setLngLat(LL(T.pts[0][0], T.pts[0][1])).addTo(map);
+  $('app').classList.add('nav');
+  $('navTop').hidden = false; $('navBot').hidden = false; $('recenter').hidden = true;
+  S.nav.raf = requestAnimationFrame(navFrame);
+}
+function endNav(silent){
+  const N = S.nav; if (!N) return;
+  cancelAnimationFrame(N.raf); stepsOff();
+  S.nav = null;
+  if (puck) { puck.remove(); puck = null; }
+  $('app').classList.remove('nav');
+  $('navTop').hidden = true; $('navBot').hidden = true; $('recenter').hidden = true;
+  $('navTop').innerHTML = ''; $('navBot').innerHTML = '';
+  map.jumpTo({padding:{top:0, bottom:0, left:0, right:0}});
+  if (silent) return;
+  if (S.view !== 'in') map.jumpTo({pitch:PITCH(), bearing:BEAR()});
+  drawRoute(); fitTrip();
+}
+/* датчики телефона: шаги (акселерометр) и компас */
+let motion = null;
+function compassOn(){
+  const fn = e => {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;   // iPhone
+    else if (e.absolute && e.alpha != null) h = 360 - e.alpha;                                                       // Android
+    if (h == null) return;
+    h += (screen.orientation && screen.orientation.angle) || 0;
+    compass.h = compass.h == null ? h : compass.h + angN(h - compass.h) * 0.3;
+  };
+  compass.fn = fn; addEventListener('deviceorientationabsolute', fn); addEventListener('deviceorientation', fn);
+}
+function compassOff(){ if (compass.fn) { removeEventListener('deviceorientationabsolute', compass.fn); removeEventListener('deviceorientation', compass.fn); compass.fn = null; } compass.h = null; }
+function stepsOff(){ if (motion) { removeEventListener('devicemotion', motion.fn); clearTimeout(motion.to); motion = null; } compassOff(); }
+function stepsOn(){
+  const N = S.nav, asks = [];
+  // разрешения на iPhone спрашиваются сразу по нажатию — оба запроса уходят до первого await
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') asks.push(DeviceMotionEvent.requestPermission());
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') asks.push(DeviceOrientationEvent.requestPermission());
+  Promise.all(asks).then(r => { if (r.some(x => x !== 'granted')) throw new Error('denied'); sensorsGo(N); })
+    .catch(() => { if (S.nav === N) { padOn(N); toast('Нет доступа к датчикам — шаг и поворот стрелками'); } });
+}
+function sensorsGo(N){
+  if (S.nav !== N) return;
+  let f = 9.81, hi = false, last = 0, got = false;
+  const fn = e => {
+    const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; got = true;
+    const m = Math.hypot(a.x, a.y, a.z); f = f * 0.75 + m * 0.25;
+    const now = performance.now();
+    if (!hi && f > 10.9 && now - last > 330) { hi = true; last = now; onStep(); }
+    else if (hi && f < 9.9) hi = false;
+  };
+  addEventListener('devicemotion', fn); compassOn();
+  N.mode = 'steps'; N.playing = false; N.free = false;
+  motion = {fn, to:setTimeout(() => {
+    if (S.nav !== N) return;
+    if (!got) { stepsOff(); padOn(N); toast('На этом устройстве нет датчиков — шаг и поворот стрелками'); return; }
+    if (compass.h == null) { toast('Компаса нет — точка идёт по шагам вдоль маршрута'); return; }
+    enterFree(N); toast('Идите — точка пойдёт за вами по проходам');
+  }, 1500)};
+  toast('Включаю датчики…');
+}
+// проверка без телефона: шаг и поворот кнопками или стрелками клавиатуры
+function padOn(N){ N.mode = 'pad'; N.playing = false; enterFree(N); }
+function padStep(){ for (let i = 0; i < 4; i++) onStep(); }
+function padTurn(d){ const N = S.nav; N.hd = angN(N.hd + d); }
+function demoOn(N){ stepsOff(); N.free = false; N.mode = 'demo'; N.playing = true; }
+$('navBot').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !S.nav) return;
+  const N = S.nav, a = b.dataset.act;
+  if (a === 'end' || a === 'done') endNav();
+  else if (a === 'play') N.playing = !N.playing;
+  else if (a === 'steps') { if (N.mode !== 'demo') demoOn(N); else stepsOn(); }
+  else if (a === 'fwd') padStep();
+  else if (a === 'tl') padTurn(-45);
+  else if (a === 'tr') padTurn(45);
+});
+document.addEventListener('keydown', e => {
+  const N = S.nav; if (!N || N.mode !== 'pad' || N.arrived || (e.target.closest && e.target.closest('input'))) return;
+  if (e.key === 'ArrowUp') padStep(); else if (e.key === 'ArrowLeft') padTurn(-45); else if (e.key === 'ArrowRight') padTurn(45); else if (e.key === 'ArrowDown') padTurn(180); else return;
+  e.preventDefault();
+});
+$('recenter').addEventListener('click', () => { if (S.nav) { S.nav.follow = true; $('recenter').hidden = true; } });
+
+/* ---------- actions ---------- */
+function setDest(key, keepView){
+  endNav(true); stopWalk();
+  const d = destByKey(key); if (!d) return;
+  S.dest = d;
+  const r = key === S.start.key ? null : route(S.start.key, key);
+  S.trip = r ? planTrip(r, d) : null;
+  store.set('mall-dest', {k:key, t:Date.now()});
+  renderTrip(); refreshLabels(); drawRoute();
+  setSheet(wide() ? 'open' : 'collapsed');
+  if (!keepView) setTimeout(() => fitTrip(), 30);
+}
+function setStart(st){
+  S.start = st;
+  try { if (st.code && location.hash !== '#' + st.code) history.replaceState(null, '', '#' + st.code); } catch (e) {}
+  renderHere(); renderCatalog();
+  if (S.dest) setDest(S.dest.key); else { refreshLabels(); drawRoute(); fitAll(); }
+}
+function renderAll(){ renderHere(); renderTrip(); refreshLabels(); drawRoute(); }
+
+/* ---------- QR ---------- */
+let pick = ANCHORS[0];
+function qrSvg(text){
+  if (typeof qrcode !== 'function') return '';
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(); let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c+2} ${r+2}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges" aria-label="QR-код"><rect width="${n+4}" height="${n+4}" fill="#fff"/><path d="${p}" fill="#14181C"/></svg>`;
+}
+function renderModal(){
+  const url = (PAGE_URL || location.href.split('#')[0]) + '#' + pick.code;
+  $('pylon').innerHTML = `<div class="top">${MALL}</div><div class="where">${pick.name} · ${pick.where}</div>
+    <div class="qrbox">${qrSvg(url)}<p>Наведите камеру телефона — маршрут построится отсюда<code>QR-${pick.code.toUpperCase()}</code></p></div>`;
+  $('anchors').innerHTML = ANCHORS.map(a => `<li><button type="button" data-c="${a.code}" aria-pressed="${a === pick}"><code>${a.code.toUpperCase()}</code>${a.name}</button></li>`).join('');
+  $('anchors').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { pick = ANCHORS.find(a => a.code === b.dataset.c); renderModal(); }));
+}
+$('openQr').addEventListener('click', () => { pick = ANCHORS.find(a => a.code === S.start.code) || ANCHORS[0]; renderModal(); $('qrModal').hidden = false; $('scanBtn').focus(); });
+const closeModal = () => { $('qrModal').hidden = true; };
+$('closeQr').addEventListener('click', closeModal);
+$('qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('qrModal').hidden) closeModal(); });
+$('scanBtn').addEventListener('click', () => { closeModal(); setStart(anchorStart(pick)); toast(`Старт: ${pick.name}`); });
+const anchorFromHash = () => { const c = (location.hash || '').slice(1).toLowerCase(); return ANCHORS.find(a => a.code === c); };
+addEventListener('hashchange', () => { const a = anchorFromHash(); if (a && a.code !== S.start.code) setStart(anchorStart(a)); });
+
+/* ---------- controls ---------- */
+function setView(v){
+  document.querySelectorAll('.vbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  if (!ready) { S.view = v; return; }
+  map.stop();
+  if (v !== 'in' && map.getPitch() > 65) { const c = map.getCenter(); map.jumpTo({padding:{top:0, bottom:0, left:0, right:0}, center:c}); S.reBear = true; }
+  S.view = v;
+  if (v === 'in') goInside(); else fitTrip(reduce ? 0 : 1000);
+}
+document.querySelectorAll('.vbtn').forEach(b => b.addEventListener('click', () => { stopWalk(); setView(b.dataset.v); }));
+setView('3d');
+$('bfit').addEventListener('click', () => { stopWalk(); fitTrip(); });
+function setFramed(on){
+  document.body.classList.toggle('framed', on);
+  $('viewBtn').querySelector('span').textContent = on ? 'Обычный вид' : 'Вид с телефона';
+  if (!ready) return;
+  map.resize(); setSheet(wide() ? 'open' : 'collapsed');
+  if (!S.nav) { map.jumpTo({bearing:BEAR()}); fitTrip(); }
+}
+$('viewBtn').addEventListener('click', () => setFramed(!document.body.classList.contains('framed')));
+{ const tick = () => { $('sbTime').textContent = new Date().toLocaleTimeString('ru-RU', {hour:'numeric', minute:'2-digit'}); }; tick(); setInterval(tick, 20000); }
+
+/* ---------- boot ---------- */
+{
+  const a0 = anchorFromHash(); if (a0) S.start = anchorStart(a0);
+  const saved = store.get('mall-dest'), fresh = saved && Date.now() - saved.t < 2 * 3600e3 && destByKey(saved.k);
+  S.dest = a0 && fresh ? destByKey(saved.k) : destByKey(DEST.find(d => d.id === 'zara').key);
+  const r = S.dest.key === S.start.key ? null : route(S.start.key, S.dest.key);
+  S.trip = r ? planTrip(r, S.dest) : null;
+  if (a0 && fresh) setTimeout(() => toast(`Маршрут продолжен от QR-точки «${a0.name}»`), 900);
+}
+renderHere(); renderTrip(); renderChips(); renderLegend(); renderCatalog();
+setSheet(wide() ? 'open' : 'collapsed');
+const repaintUI = () => { paint(); drawRoute(); refreshLabels(); renderLegend(); renderCatalog(); renderThemeBtn(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repaintUI);
+new MutationObserver(repaintUI).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+if (typeof maplibregl === 'undefined') { $('map').innerHTML = '<div class="map-fail">Карта не загрузилась. Проверьте интернет и обновите страницу.</div>'; return; }
+const F = siteFeatures(), FC = a => ({type:'FeatureCollection', features:a});
+map = new maplibregl.Map({
+  container:'map', attributionControl:false,
+  style:{version:8, sources:{}, layers:[{id:'bg', type:'background', paint:{'background-color':tok('--paper')}}]},
+  center:LL(0, 0), zoom:16.6, pitch:PITCH(), bearing:BEAR(), maxPitch:80, minZoom:15.2, maxZoom:21,
+  dragRotate:true, touchZoomRotate:true, touchPitch:true, pitchWithRotate:true, fadeDuration:0
+});
+const syncZoom = () => { const z = map.getZoom(); $('map').classList.toggle('z0', z < 17.3); $('map').classList.toggle('z1', z >= 17.3 && z < 18.3); };
+map.on('zoom', syncZoom);
+// сверху (2D) объёмы не рисуем: тонкие стены сверху рассыпаются в пунктир — остаётся чистый план
+let flat = null;
+function sync2D(){ if (!ready) return; const f = map.getPitch() < 6; if (f === flat) return; flat = f; ['solid', 'glass', 'furn'].forEach(id => map.setLayoutProperty(id, 'visibility', f ? 'none' : 'visible')); }
+map.on('pitch', sync2D);
+{ let q = 0; map.on('move', () => { if (!q) q = requestAnimationFrame(() => { q = 0; updateFar(); }); }); }
+// пальцем наклонили камеру вниз — кнопки вида отражают это
+map.on('pitchend', e => { if (S.nav || !e.originalEvent) return; const p = map.getPitch(), v = p > 65 ? 'in' : p < 8 ? '2d' : '3d'; if (v !== S.view) { S.view = v; document.querySelectorAll('.vbtn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === v))); } });
+map.on('load', () => {
+  map.addSource('ground', {type:'geojson', data:FC(F.ground)});
+  map.addSource('lines', {type:'geojson', data:FC(F.lines)});
+  map.addSource('solid', {type:'geojson', data:FC(F.solid)});
+  map.addSource('glass', {type:'geojson', data:FC(F.glass)});
+  map.addSource('rooms', {type:'geojson', data:FC(F.rooms)});
+  map.addSource('ao', {type:'geojson', data:FC(F.ao)});
+  map.addSource('fronts', {type:'geojson', data:FC(F.fronts)});
+  map.addSource('route', {type:'geojson', data:FC([])});
+  const zw = (a, b) => ['interpolate', ['exponential', 2], ['zoom'], 15, a, 20, b];
+  map.addLayer({id:'ground', type:'fill', source:'ground', paint:{'fill-color':'#ddd'}});
+  map.addLayer({id:'tile', type:'line', source:'lines', filter:['==', ['get','k'], 'tile'], minzoom:17.6, paint:{'line-color':'#ddd', 'line-width':zw(0.1, 1.6), 'line-opacity':['interpolate', ['linear'], ['zoom'], 17.6, 0, 18.6, 1]}});
+  map.addLayer({id:'rooms', type:'fill', source:'rooms', paint:{'fill-color':'#eee'}});
+  // план 2D: контуры помещений и витрина цветом магазина (в 3D — под стенами, не мешают)
+  map.addLayer({id:'room-edge', type:'line', source:'rooms', filter:['!', ['has', 'mat']], layout:{'line-join':'miter'}, paint:{'line-color':'#bbb', 'line-width':zw(0.4, 5)}});
+  map.addLayer({id:'front', type:'line', source:'fronts', layout:{'line-cap':'butt'}, paint:{'line-color':['get', 'bg'], 'line-width':zw(0.8, 10)}});
+  map.addLayer({id:'ao', type:'line', source:'ao', layout:{'line-cap':'round'}, paint:{'line-color':'#000', 'line-width':zw(0.8, 22), 'line-blur':zw(0.6, 18), 'line-opacity':0.16}});
+  map.addLayer({id:'road', type:'line', source:'lines', filter:['==', ['get','k'], 'road'], layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':'#ccc', 'line-width':zw(3, 90)}});
+  map.addLayer({id:'road-mid', type:'line', source:'lines', filter:['==', ['get','k'], 'road-mid'], paint:{'line-color':'#fff', 'line-width':zw(0.3, 3), 'line-dasharray':[4, 4]}});
+  map.addLayer({id:'stall', type:'line', source:'lines', filter:['==', ['get','k'], 'stall'], minzoom:16, paint:{'line-color':'#fff', 'line-width':zw(0.2, 3), 'line-opacity':0.9}});
+  map.addLayer({id:'route-glow', type:'line', source:'route', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':'#36f', 'line-width':zw(5, 60), 'line-blur':zw(4, 44), 'line-opacity':0.22}});
+  map.addLayer({id:'route-casing', type:'line', source:'route', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':'#fff', 'line-width':zw(5, 26)}});
+  map.addLayer({id:'route', type:'line', source:'route', layout:{'line-cap':'round','line-join':'round'}, paint:{'line-color':'#36f', 'line-width':zw(3.2, 18)}});
+  map.addSource('route-pts', {type:'geojson', data:FC([])});
+  map.addLayer({id:'route-pts', type:'circle', source:'route-pts', paint:{'circle-color':'#fff', 'circle-radius':['interpolate', ['linear'], ['zoom'], 16, 3, 20, 7], 'circle-stroke-width':['interpolate', ['linear'], ['zoom'], 16, 2, 20, 3.5], 'circle-stroke-color':'#36f', 'circle-pitch-alignment':'map'}});
+  // обстановка магазинов — только вблизи, в общем виде комнаты чистые
+  map.addLayer({id:'furn', type:'fill-extrusion', source:'solid', minzoom:17.9, filter:['all', ['==', ['get','k'], 'furn'], ['has', 'id']], paint:{'fill-extrusion-color':'#ddd', 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':['get','b'], 'fill-extrusion-opacity':1, 'fill-extrusion-vertical-gradient':true}});
+  map.addLayer({id:'solid', type:'fill-extrusion', source:'solid', filter:['!', ['all', ['==', ['get','k'], 'furn'], ['has', 'id']]], paint:{'fill-extrusion-color':'#eee', 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':['get','b'], 'fill-extrusion-opacity':1, 'fill-extrusion-vertical-gradient':true}});
+  map.addLayer({id:'glass', type:'fill-extrusion', source:'glass', paint:{'fill-extrusion-color':'#9cf', 'fill-extrusion-height':['get','h'], 'fill-extrusion-base':['get','b'], 'fill-extrusion-opacity':0.5, 'fill-extrusion-vertical-gradient':false}});
+  ready = true;
+  paint(); buildLabels(); renderAll(); syncZoom(); sync2D();
+  fitTrip(0);
+  // окно поменяло размер (повернули телефон, сузили панель) — развернуть и заново вписать весь ТЦ
+  let wasPortrait = portrait(), rsT;
+  new ResizeObserver(() => {
+    map.resize();
+    clearTimeout(rsT);
+    rsT = setTimeout(() => {
+      if (S.nav) return;
+      setSheet(wide() ? 'open' : (sheet === 'full' ? 'full' : 'collapsed'));
+      if (portrait() !== wasPortrait) { wasPortrait = portrait(); if (S.view !== 'in') map.jumpTo({bearing:BEAR(), pitch:PITCH()}); }
+      fitTrip(0);
+    }, 120);
+  }).observe($('app'));
+  map.on('click', 'rooms', e => {
+    const id = e.features[0].properties.id; if (!id) return;
+    const d = DEST.find(x => x.id === id); if (!d) return;
+    S.picking ? pickAt(d) : setDest(d.key);
+  });
+  map.on('dragstart', e => { if (S.nav && e.originalEvent) { S.nav.follow = false; $('recenter').hidden = false; } });
+});
+})();
+</script>
+</body></html>
